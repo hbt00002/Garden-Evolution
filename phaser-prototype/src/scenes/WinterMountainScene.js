@@ -154,7 +154,6 @@ export class WinterMountainScene extends Phaser.Scene {
     this.cameras.main.setZoom(zoom);
     const scroll = cameraScroll(DESIGN_W, DESIGN_H, width, height, zoom, this.panFocus);
     this.cameras.main.setScroll(scroll.x, scroll.y);
-    this.lastViewport = `${width}x${height}`;
   }
 
   // Looking around the garden: rest the camera at this fraction across the
@@ -168,8 +167,6 @@ export class WinterMountainScene extends Phaser.Scene {
     const dt = Math.min(delta / 1000, .05);
     this.hype = Math.max(0, this.hype - dt * .3);
     const energy = 1 + this.hype * .05;
-    const viewport = `${this.game.canvas.clientWidth}x${this.game.canvas.clientHeight}`;
-    if (viewport !== this.lastViewport) this.fitWorld();
 
     this.trees.forEach((tree) => {
       const w = tree.wind;

@@ -943,8 +943,8 @@ body {
 /* Stage 4 -> 5: petals cross dusk and become silver in the rising moonlight. */
 
 .world-event-layer { position: fixed; inset: 0; z-index: 3; pointer-events: none; overflow: hidden; }
-.world-event { position: absolute; left: var(--x); top: var(--y); color: var(--event-color,#fff); opacity: 0; font-size: var(--size,18px); animation: worldEvent 3.4s ease-out forwards; }
-@keyframes worldEvent { 0%{opacity:0;transform:translate(0,25px) scale(.5) rotate(0)} 22%{opacity:.9} 100%{opacity:0;transform:translate(var(--drift,50px),-130px) scale(1.1) rotate(110deg)} }
+/* Placed and moved by transform only (src/world-effects.js): no layout when a flourish starts. */
+.world-event { position: absolute; left: 0; top: 0; color: var(--event-color,#fff); opacity: 0; font-size: var(--size,18px); }
 .env.event-stage-1 .env-particle.snow { animation-duration: 3.8s !important; }
 .env.event-stage-2 .env-frog-throat { animation-duration: 2.2s !important; }
 .env.event-stage-3 .env-bird-peck { animation-duration: .65s !important; }
