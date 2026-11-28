@@ -25,12 +25,14 @@ export const test = base.extend({
     await use();
   }, { auto: true }],
 
-  // Every test gets its own browser fingerprint (the Worker rate-limits by IP
-  // and user agent), so one test's games cannot use up another's allowance.
-  // Playwright requires the first argument to be a destructuring pattern.
-  // eslint-disable-next-line no-empty-pattern
-  userAgent: async ({}, use, testInfo) => {
-    await use(`GardenEvolution-E2E/${testInfo.workerIndex}.${testInfo.testId}.${testInfo.retry}`);
+  // Every test is a visitor of its own: the Worker limits new games and scores
+  // by IP (CF-Connecting-IP, which Cloudflare sets itself in production), so
+  // one test's games cannot use up another's allowance. A retry is a new one.
+  extraHTTPHeaders: async ({ extraHTTPHeaders }, use, testInfo) => {
+    const id = [...`${testInfo.testId}.${testInfo.retry}.${testInfo.repeatEachIndex}`]
+      .reduce((hash, char) => (Math.imul(hash, 31) + char.charCodeAt(0)) >>> 0, 7);
+    const ip = `10.${(id >>> 16) & 255}.${(id >>> 8) & 255}.${id & 255}`;
+    await use({ ...extraHTTPHeaders, "CF-Connecting-IP": ip });
   },
 
   // The page, plus a list of everything that went wrong in it.
