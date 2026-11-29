@@ -1,5 +1,10 @@
 import { test as base, expect } from "@playwright/test";
+import { createHmac } from "node:crypto";
 import { isTimingPlausible } from "../cloudflare/worker.js";
+import { E2E_SESSION_SECRET } from "./e2e-secrets.js";
+
+// How much older than it is a test's game session looks (see the page fixture).
+export const SESSION_HEAD_START = 30 * 60_000;
 
 // The device the seeded leaderboard knows as "E2E Me" (see seed.sql).
 export const ME_DEVICE = "11111111-1111-4111-8111-111111111111";
@@ -37,6 +42,21 @@ export const test = base.extend({
 
   // The page, plus a list of everything that went wrong in it.
   page: async ({ page }, use) => {
+    // The Worker refuses a game finished faster than a person could play it,
+    // so a test sending a score had to wait in real time (11-25 s). Its game
+    // sessions are signed, with the test server's secret, as if begun
+    // SESSION_HEAD_START earlier. The seed comes from the session id alone, so
+    // the game is the same. A test that routes /api/session itself wins.
+    await page.route(/\/api\/session(\?|$)/, async route => {
+      const response = await route.fetch();
+      const session = await response.json().catch(() => null);
+      if (!response.ok() || !session?.sid) return route.fulfill({ response });
+      session.iat -= SESSION_HEAD_START;
+      session.sig = createHmac("sha256", E2E_SESSION_SECRET)
+        .update(session.daily ? `${session.sid}.${session.iat}.daily.${session.daily}` : `${session.sid}.${session.iat}`)
+        .digest("hex");
+      await route.fulfill({ response, json: session });
+    });
     page.problems = [];
     page.on("pageerror", error => page.problems.push(`page error: ${error.message}`));
     page.on("console", message => {
@@ -105,7 +125,7 @@ export async function playToTheEnd(page, { limit = 4000, pace = 0 } = {}) {
 // passes that floor, with a margin for the session starting just after Play.
 export async function waitUntilHumanPaced(page) {
   const maxTile = Number((await page.locator("#finalTile").innerText()).replace(/\D/g, ""));
-  while (!isTimingPlausible(maxTile, Date.now() - page.playStartedAt - 2500)) {
+  while (!isTimingPlausible(maxTile, Date.now() - page.playStartedAt + SESSION_HEAD_START - 2500)) {
     await page.waitForTimeout(500);
   }
 }
