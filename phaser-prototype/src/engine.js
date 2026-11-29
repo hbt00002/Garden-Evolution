@@ -77,6 +77,11 @@ const syncEnvironmentViewport = () => {
     game.scene.getScenes(true).forEach(scene => scene.fitWorld?.());
   });
 };
+// Phaser would also measure the world's box every half second
+// (getBoundingClientRect), forcing the page to be laid out on that frame, often
+// one where a move has just changed the tiles. The game follows its size above,
+// and Phaser still checks after a window resize.
+game.scale.resizeInterval = Infinity;
 window.addEventListener("resize", syncEnvironmentViewport, { passive: true });
 window.visualViewport?.addEventListener("resize", syncEnvironmentViewport, { passive: true });
 new ResizeObserver(syncEnvironmentViewport).observe(document.documentElement);
