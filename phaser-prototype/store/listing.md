@@ -101,11 +101,14 @@ Bitkilerin büyüdükçe etrafındaki dünya da değişir. Sessiz bir kışla ba
 | Store | What | Files |
 | --- | --- | --- |
 | Google Play | App icon 512 x 512 | `play-icon-512.png` |
+| App Store | App icon 1024 x 1024 (no transparency) | `app-store-icon-1024.png` |
 | Google Play | Feature graphic 1024 x 500 | `feature-graphic-en.png`, `feature-graphic-tr.png` |
 | Google Play | Phone screenshots 1080 x 1920 | `screenshots/play-phone/` |
 | App Store | iPhone 6.9" screenshots 1320 x 2868 | `screenshots/iphone-6.9/` |
 | App Store | iPad 13" screenshots 2064 x 2752 | `screenshots/ipad-13/` |
 
-The App Store icon is in the Xcode project. To redraw the icons:
+Each screenshot set has six pictures, in English (`en-`) and Turkish (`tr-`), in this order: 1 a game in Spring Bloom, 2 the start menu, 3 the garden view in Alpine Sakura, 4 today's garden on the leaderboard, 5 the achievements, 6 the moment a game reaches the Sakura Crown. Every game shown is a real one, played with the game's own rules from a fixed seed (`e2e/store-player.js`), so its board, score and world agree; each picture sits in a frame of the icon's dusk with a caption in the game's pixel type.
+
+The App Store icon is also in the Xcode project. To redraw the icons and launch screens:
 `npm run app:icons`. To retake the screenshots:
 `STORE_SHOTS=1 npx playwright test e2e/store-shots.spec.js`.
