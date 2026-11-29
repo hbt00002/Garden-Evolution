@@ -8,7 +8,7 @@ const card = page => page.locator("#pendingRun");
 
 async function finishWithoutSending(page) {
   await startGame(page);
-  await playToTheEnd(page, { pace: 45 });
+  await playToTheEnd(page);
   await waitUntilHumanPaced(page);
   await page.route("**/api/leaderboard", route => route.request().method() === "POST" ? route.abort() : route.continue());
   await page.locator("#playerName").fill("Garden Fan");
@@ -38,7 +38,7 @@ test("a run whose score could not be sent is offered on the menu next time, and 
 
 test("a run whose end card was closed without saving is not offered", async ({ page }) => {
   await startGame(page);
-  await playToTheEnd(page, { pace: 45 });
+  await playToTheEnd(page);
   await page.locator("#playAgainBtn").click();
   await page.reload();
   await expect(page.locator("#startPlayBtn")).toBeVisible();

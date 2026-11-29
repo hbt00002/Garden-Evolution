@@ -19,3 +19,13 @@ test.describe.serial("one test's games do not count against the next", () => {
     expect((await newGame(page)).status()).toBe(200);
   });
 });
+
+// The Worker refuses a game finished faster than a person could play it, so
+// tests that send a score used to wait in real time (11-25 s each). The
+// sessions they are given are signed as if begun half an hour earlier.
+test("a test's game session looks half an hour old", async ({ page, baseURL }) => {
+  await page.goto(baseURL);
+  const session = await page.evaluate(() => fetch("/api/session", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }).then(r => r.json()));
+  expect(Date.now() - session.iat).toBeGreaterThan(29 * 60_000);
+  expect(Date.now() - session.iat).toBeLessThan(31 * 60_000);
+});

@@ -93,7 +93,7 @@ test.describe("a banned device", () => {
   test.use({ reducedMotion: "reduce" });
   test("is told its scores can't be sent, and Save stays off", async ({ page }) => {
     await startGame(page);
-    await playToTheEnd(page, { pace: 45 });
+    await playToTheEnd(page);
     await page.locator("#playerName").fill("Garden Fan");
     await page.route("**/api/leaderboard", route => route.request().method() === "POST"
       ? route.fulfill({ status: 403, contentType: "application/json", body: JSON.stringify({ error: "Scores can't be sent from this device.", code: "banned" }) })
