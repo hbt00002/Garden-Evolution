@@ -1,5 +1,10 @@
 import { test as base, expect } from "@playwright/test";
+import { createHmac } from "node:crypto";
 import { isTimingPlausible } from "../cloudflare/worker.js";
+import { E2E_SESSION_SECRET } from "./e2e-secrets.js";
+
+// How much older than it is a test's game session looks (see the page fixture).
+export const SESSION_HEAD_START = 30 * 60_000;
 
 // The device the seeded leaderboard knows as "E2E Me" (see seed.sql).
 export const ME_DEVICE = "11111111-1111-4111-8111-111111111111";
@@ -25,16 +30,36 @@ export const test = base.extend({
     await use();
   }, { auto: true }],
 
-  // Every test gets its own browser fingerprint (the Worker rate-limits by IP
-  // and user agent), so one test's games cannot use up another's allowance.
-  // Playwright requires the first argument to be a destructuring pattern.
-  // eslint-disable-next-line no-empty-pattern
-  userAgent: async ({}, use, testInfo) => {
-    await use(`GardenEvolution-E2E/${testInfo.workerIndex}.${testInfo.testId}.${testInfo.retry}`);
+  // Every test is a visitor of its own: the Worker limits new games and scores
+  // by IP (CF-Connecting-IP, which Cloudflare sets itself in production), so
+  // one test's games cannot use up another's allowance. A retry is a new one.
+  extraHTTPHeaders: async ({ extraHTTPHeaders }, use, testInfo) => {
+    const id = [...`${testInfo.testId}.${testInfo.retry}.${testInfo.repeatEachIndex}`]
+      .reduce((hash, char) => (Math.imul(hash, 31) + char.charCodeAt(0)) >>> 0, 7);
+    const ip = `10.${(id >>> 16) & 255}.${(id >>> 8) & 255}.${id & 255}`;
+    await use({ ...extraHTTPHeaders, "CF-Connecting-IP": ip });
   },
 
   // The page, plus a list of everything that went wrong in it.
   page: async ({ page }, use) => {
+    // The Worker refuses a game finished faster than a person could play it,
+    // so a test sending a score had to wait in real time (11-25 s). Its game
+    // sessions are signed, with the test server's secret, as if begun
+    // SESSION_HEAD_START earlier. The seed comes from the session id alone, so
+    // the game is the same. A test that routes /api/session itself wins.
+    await page.route(/\/api\/session(\?|$)/, async route => {
+      // If the server is down for a moment, fail like the browser's own request
+      // would: the game then plays unranked, as it should.
+      const response = await route.fetch().catch(() => null);
+      if (!response) return route.abort("connectionreset");
+      const session = await response.json().catch(() => null);
+      if (!response.ok() || !session?.sid) return route.fulfill({ response });
+      session.iat -= SESSION_HEAD_START;
+      session.sig = createHmac("sha256", E2E_SESSION_SECRET)
+        .update(session.daily ? `${session.sid}.${session.iat}.daily.${session.daily}` : `${session.sid}.${session.iat}`)
+        .digest("hex");
+      await route.fulfill({ response, json: session });
+    });
     page.problems = [];
     page.on("pageerror", error => page.problems.push(`page error: ${error.message}`));
     page.on("console", message => {
@@ -103,7 +128,7 @@ export async function playToTheEnd(page, { limit = 4000, pace = 0 } = {}) {
 // passes that floor, with a margin for the session starting just after Play.
 export async function waitUntilHumanPaced(page) {
   const maxTile = Number((await page.locator("#finalTile").innerText()).replace(/\D/g, ""));
-  while (!isTimingPlausible(maxTile, Date.now() - page.playStartedAt - 2500)) {
+  while (!isTimingPlausible(maxTile, Date.now() - page.playStartedAt + SESSION_HEAD_START - 2500)) {
     await page.waitForTimeout(500);
   }
 }

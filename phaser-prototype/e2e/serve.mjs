@@ -5,6 +5,7 @@
 // It never touches your .dev.vars or your normal local database: the secrets
 // are passed on the command line and the state lives in .wrangler/e2e-state.
 import { execFileSync, spawn } from "node:child_process";
+import { E2E_SESSION_SECRET, E2E_RATE_LIMIT_SALT } from "./e2e-secrets.js";
 import { rmSync } from "node:fs";
 import { freemem, totalmem } from "node:os";
 import { join } from "node:path";
@@ -34,8 +35,8 @@ node(wrangler, ["d1", "execute", "garden-evolution-leaderboard", "--local", "--p
 // started again on the same database; the tests wait for it (see fixtures.js).
 const startServer = () => spawn(process.execPath, [
   wrangler, "dev", "--local", "--ip", "127.0.0.1", "--port", port, "--persist-to", state,
-  "--var", "SESSION_SECRET:e2e-session-secret-0123456789abcdef",
-  "--var", "RATE_LIMIT_SALT:e2e-rate-limit-salt-0123456789abcd"
+  "--var", `SESSION_SECRET:${E2E_SESSION_SECRET}`,
+  "--var", `RATE_LIMIT_SALT:${E2E_RATE_LIMIT_SALT}`
 ], { cwd: root, stdio: "inherit", env });
 
 const MAX_RESTARTS = 5;

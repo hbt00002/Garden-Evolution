@@ -34,7 +34,7 @@ test("today's garden: one ranked try on the daily board, then practice of the sa
   await expect(page.locator(".brand .hint")).toBeHidden();
   const firstTiles = await page.locator("#tiles .tile").evaluateAll(tiles => tiles.map(tile => tile.getAttribute("aria-label")).sort());
 
-  await playToTheEnd(page, { pace: 45 });
+  await playToTheEnd(page);
   await waitUntilHumanPaced(page);
   await expect(page.locator("#scoreForm label")).toHaveText("Join today's board");
   await expect(page.locator("#normalGameBtn")).toBeVisible();

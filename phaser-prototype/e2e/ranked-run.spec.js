@@ -9,7 +9,7 @@ test.use({ reducedMotion: "reduce" });
 
 test("a finished run can be submitted and appears on the leaderboard", async ({ page }) => {
   await startGame(page);
-  await playToTheEnd(page, { pace: 45 });
+  await playToTheEnd(page);
   await waitUntilHumanPaced(page);
 
   await expect(page.locator("#finalTitle")).toHaveText("No Moves Left");
@@ -40,8 +40,9 @@ test("a finished run can be submitted and appears on the leaderboard", async ({ 
 
 test("the Worker refuses a score that does not match the moves played", async ({ page }) => {
   await startGame(page);
-  // Played at a humane pace, so the only thing wrong with the submission is the score.
-  await playToTheEnd(page, { pace: 45 });
+  // The session looks old enough for the moves (see fixtures.js), so the only
+  // thing wrong with the submission is the score.
+  await playToTheEnd(page);
   await waitUntilHumanPaced(page);
   await page.locator("#playerName").fill("Cheater");
   // Tamper with the request on its way out: claim a score far above the real one.
@@ -64,7 +65,7 @@ test("the Worker refuses a score that does not match the moves played", async ({
 
 test("a name that is not allowed is refused with a clear message", async ({ page }) => {
   await startGame(page);
-  await playToTheEnd(page, { pace: 45 });
+  await playToTheEnd(page);
   await page.locator("#playerName").fill("Admin");
   await page.locator("#submitScoreBtn").click();
   await expect(page.locator("#scoreSubmitStatus")).toContainText("name is not allowed");

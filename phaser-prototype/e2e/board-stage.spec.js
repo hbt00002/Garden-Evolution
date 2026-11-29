@@ -14,8 +14,18 @@ const countBoardWork = page => page.evaluate(() => {
   }
 });
 
-// The board prepares itself one piece at a time when the game is idle; on a
-// slow machine (CI has no GPU) that takes several seconds, so wait for it.
+// The board prepares itself one piece at a time when the game is idle. A
+// browser drawing without a GPU (as in CI) is never idle, so each piece waited
+// for its 2 s timeout: 8.5 s per world (with a GPU it takes 55-70 ms). Here an
+// idle moment comes at once; what is tested is that the board is ready before
+// the world changes, not how long the browser takes to be idle.
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    window.requestIdleCallback = fn => setTimeout(() => fn({ didTimeout: false, timeRemaining: () => 50 }), 0);
+    window.cancelIdleCallback = id => clearTimeout(id);
+  });
+});
+
 const boardSettled = page => expect.poll(() => page.evaluate(() =>
   window.gardenBoardEngine.scene.getScene("LivingBoardScene").prepareHandle === 0), { timeout: 20000 }).toBe(true);
 
@@ -51,19 +61,17 @@ test("the next world's board is ready before the world changes", async ({ page }
   expect(page.problems).toEqual([]);
 });
 
-test("a board prepared ahead looks exactly like one drawn on the spot", async ({ page, browser }) => {
+test("a board prepared ahead looks exactly like one drawn on the spot", async ({ page }) => {
   await startGame(page);
   for (const stage of [2, 3, 4, 5]) {
     await boardSettled(page);
     await page.evaluate(stage => window.debugSetEnvironmentStage(stage), stage);
     await boardSettled(page);          // and settled at the board's exact size
     const prepared = await frameSample(page);
-    const fresh = await browser.newPage({ viewport: page.viewportSize() });
-    await fresh.route(/\/api\//, route => route.abort());
-    await fresh.goto(`/?stage=${stage}`);
-    await expect.poll(() => fresh.evaluate(() => Boolean(window.gardenBoardEngine?.scene.getScene("LivingBoardScene")?.frameTexture))).toBe(true);
-    const drawn = await frameSample(fresh);
-    await fresh.close();
+    // Throw the prepared frames away and draw this world's on the spot, as
+    // after the browser takes the graphics context away and gives it back.
+    await page.evaluate(() => window.gardenBoardEngine.scene.getScene("LivingBoardScene").restoreBoard());
+    const drawn = await frameSample(page);
     expect(prepared.length, `world ${stage}`).toBe(drawn.length);
     expect(prepared.every((value, i) => value === drawn[i]), `world ${stage} pixels`).toBe(true);
   }
