@@ -90,6 +90,11 @@ const { sky, tree } = await page.evaluate(async ({ tile, G }) => {
   const treeGrid = cells.map(cell => cell ? rgb(palette[nearest(cell)]) : null);
   return { sky: skyGrid, tree: treeGrid };
 }, { tile, G });
+// The launch screen's picture (tools/splash-scene.js), as rows of "#rrggbb" cells.
+const tileUrl = v => "data:image/png;base64," + readFileSync(`${root}public/assets/tiles/v3/tile-${v}.png`).toString("base64");
+await page.addScriptTag({ path: `${root}tools/splash-scene.js` });
+await page.evaluate(tiles => window.L.loadTiles(tiles), Object.fromEntries([2, 4, 8, 16, 32, 64, 256, 2048].map(v => [v, tileUrl(v)])));
+const scene = await page.evaluate(() => window.drawB());
 await browser.close();
 const N = Math.sqrt(tree.length);
 
@@ -175,11 +180,11 @@ const chunk = (type, data) => {
 };
 // alpha: false writes a plain RGB PNG (colour type 2), which the App Store requires.
 const encode = (pic, { alpha = true } = {}) => {
-  const channels = alpha ? 4 : 3, s = pic.size, rows = Buffer.alloc((s * channels + 1) * s);
-  for (let y = 0; y < s; y++) for (let x = 0; x < s; x++) for (let c = 0; c < channels; c++)
-    rows[y * (s * channels + 1) + 1 + x * channels + c] = Math.round(Math.max(0, Math.min(255, pic.p[(y * s + x) * 4 + c])));
+  const channels = alpha ? 4 : 3, w = pic.width ?? pic.size, h = pic.height ?? pic.size, rows = Buffer.alloc((w * channels + 1) * h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) for (let c = 0; c < channels; c++)
+    rows[y * (w * channels + 1) + 1 + x * channels + c] = Math.round(Math.max(0, Math.min(255, pic.p[(y * w + x) * 4 + c])));
   const header = Buffer.alloc(13);
-  header.writeUInt32BE(s, 0); header.writeUInt32BE(s, 4); header[8] = 8; header[9] = alpha ? 6 : 2;
+  header.writeUInt32BE(w, 0); header.writeUInt32BE(h, 4); header[8] = 8; header[9] = alpha ? 6 : 2;
   return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", header), chunk("IDAT", deflateSync(rows, { level: 9 })), chunk("IEND", Buffer.alloc(0))]);
 };
 const write = (path, pic, options) => { writeFileSync(`${root}${path}`, encode(pic, options)); console.log(`${path} ${pic.size}x${pic.size}`); };
@@ -207,3 +212,38 @@ for (const [density, scale] of Object.entries(ANDROID)) {
   // A launcher shows the middle 72 of the adaptive icon's 108 dp; so does this one.
   write(`${dir}/ic_launcher_round.png`, clip(shrink(middle(whole432, 288), 48 * scale), "circle"));
 }
+
+/* ---------- Launch screens ---------- */
+
+// The brook of tools/splash-scene.js: frozen at the top, the garden growing
+// along it to the sakura at its foot. Each screen shows the part of the square
+// that fits its shape, around the story, scaled up by a whole number with hard
+// edges. No words: Apple advises against them on a launch screen, and Android
+// 12 and later show only the icon, on the snow's colour (windowSplashScreenBackground
+// in android/app/src/main/res/values/styles.xml).
+const CELLS = scene.length, STORY_X = 108, STORY_Y = 124;
+const sceneRGB = scene.map(row => row.map(h => [1, 3, 5].map(o => parseInt(h.slice(o, o + 2), 16))));
+const splash = (width, height, { fill = false } = {}) => {
+  // The cells to show: the whole square, or a slice as wide (or as tall) as the screen allows.
+  const cw = fill ? CELLS : Math.min(CELLS, Math.round(CELLS * width / height));
+  const ch = fill ? CELLS : Math.min(CELLS, Math.round(CELLS * height / width));
+  const x0 = Math.max(0, Math.min(CELLS - cw, Math.round(STORY_X - cw / 2)));
+  const y0 = Math.max(0, Math.min(CELLS - ch, Math.round(STORY_Y - ch / 2)));
+  const k = Math.ceil(Math.max(width / cw, height / ch)), ox = Math.floor((cw * k - width) / 2), oy = Math.floor((ch * k - height) / 2);
+  const pic = { width, height, size: width, p: new Float64Array(width * height * 4) };
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+    pic.p.set([...sceneRGB[y0 + Math.floor((y + oy) / k)][x0 + Math.floor((x + ox) / k)], 255], (y * width + x) * 4);
+  }
+  return pic;
+};
+const writeSplash = (path, pic) => { writeFileSync(`${root}${path}`, encode(pic, { alpha: false })); console.log(`${path} ${pic.width}x${pic.height}`); };
+// iOS fills the screen with this square itself (a phone held upright sees its middle 46%).
+for (const name of ["splash-2732x2732.png", "splash-2732x2732-1.png", "splash-2732x2732-2.png"]) {
+  writeSplash(`ios/App/App/Assets.xcassets/Splash.imageset/${name}`, splash(2732, 2732, { fill: true }));
+}
+const SPLASH_SIZES = { mdpi: [320, 480], hdpi: [480, 800], xhdpi: [720, 1280], xxhdpi: [960, 1600], xxxhdpi: [1280, 1920] };
+for (const [density, [short, long]] of Object.entries(SPLASH_SIZES)) {
+  writeSplash(`android/app/src/main/res/drawable-port-${density}/splash.png`, splash(short, long));
+  writeSplash(`android/app/src/main/res/drawable-land-${density}/splash.png`, splash(long, short));
+}
+writeSplash("android/app/src/main/res/drawable/splash.png", splash(480, 320));
