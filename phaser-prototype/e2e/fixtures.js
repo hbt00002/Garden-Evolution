@@ -48,7 +48,10 @@ export const test = base.extend({
     // SESSION_HEAD_START earlier. The seed comes from the session id alone, so
     // the game is the same. A test that routes /api/session itself wins.
     await page.route(/\/api\/session(\?|$)/, async route => {
-      const response = await route.fetch();
+      // If the server is down for a moment, fail like the browser's own request
+      // would: the game then plays unranked, as it should.
+      const response = await route.fetch().catch(() => null);
+      if (!response) return route.abort("connectionreset");
       const session = await response.json().catch(() => null);
       if (!response.ok() || !session?.sid) return route.fulfill({ response });
       session.iat -= SESSION_HEAD_START;
