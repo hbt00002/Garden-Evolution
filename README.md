@@ -187,9 +187,10 @@ service worker**, so there is no offline play and nothing that can leave a playe
 an old version: every deploy reaches everyone at once. Chrome still considers the
 game installable without one (checked in `e2e/install.spec.js`).
 
-- Icons are drawn by `tools/make-icons.mjs` (a sprout on the game's greens) into
-  `public/icons/`: 192 and 512 px, a maskable 512 px with room for Android's
-  crop, and the 180 px picture iOS uses. Run it again to change the picture.
+- Icons are made by `tools/make-icons.mjs` (the game's 2048 sakura, redrawn as
+  pixel art on a dusk sky) into `public/icons/`: 192 and 512 px, a maskable
+  512 px with room for Android's crop, the 180 px picture iOS uses and the
+  browser tab's 32 px. Run it again (`npm run app:icons`) to change the picture.
 - Settings gets an "Add to home screen" row (`src/install.js`) only where it helps:
   a button on Android (Chrome's install prompt) and the steps ("Share, then Add
   to Home Screen") on iPhone and iPad, whose browsers cannot be asked to install.

@@ -18,7 +18,8 @@
 
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
         <item name="android:background">@drawable/splash</item>
-        <!-- Android 12 and later draw their own launch screen: the icon on the game's paper colour. -->
-        <item name="windowSplashScreenBackground">#EAF3DF</item>
+        <!-- Android 12 and later draw their own launch screen: the icon on the snow
+             of the other launch screens' frozen brook (tools/splash-scene.js). -->
+        <item name="windowSplashScreenBackground">#F4F5F3</item>
     </style>
 </resources>
