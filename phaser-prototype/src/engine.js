@@ -368,9 +368,14 @@ const warmWorldScene = stage => {
       }
       // Render one practically transparent frame before sleeping. That first
       // draw uploads decoded textures to WebGL now instead of on transition.
-      createdScene.cameras.main.setAlpha(.001).setVisible(true);
+      // A camera's background colour ignores its alpha: drawn opaque, it covered
+      // this world in the next world's flat sky for that frame (a pale flash
+      // about a second after Play). Keep it clear for the frame, then give it back.
+      const sky = createdScene.cameras.main.backgroundColor.clone();
+      createdScene.cameras.main.setBackgroundColor("rgba(0,0,0,0)").setAlpha(.001).setVisible(true);
       game.events.once(Phaser.Core.Events.POST_RENDER, () => {
         if (!createdScene.cameras?.main) return;
+        createdScene.cameras.main.setBackgroundColor(sky);
         if (Number(env.dataset.stage || 1) >= stage) {
           createdScene.cameras.main.setAlpha(1).setVisible(true);
           releaseOtherScenes(sceneKey);
