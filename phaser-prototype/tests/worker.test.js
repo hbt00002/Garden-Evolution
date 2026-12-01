@@ -812,17 +812,22 @@ const flaggedRows = env => env.DB.sqlite.prepare("SELECT board, player_name, rea
 // An honest run, sent as if it had been played at 10 moves a second.
 async function fastRun() {
   // The seeded player plays at random; look for a session whose run is long
-  // enough (200 moves or more) to be judged on its pace.
+  // enough (200 moves or more) to be judged on its pace, and whose moves still
+  // come faster than 5 a second once the server's floor for its top plant
+  // (MIN_SECONDS_PER_TILE, plus a second) is waited out. A run that reached a
+  // 512 or a 1024 needs over a minute: with too few moves it is not fast, and
+  // picking such a run at random made this test fail now and then.
+  const FLOOR = { 2: 0, 4: 0, 8: 0, 16: 0, 32: 3, 64: 8, 128: 18, 256: 35, 512: 65, 1024: 120 };
+  const ageFor = run => Math.max(run.moves.length * 100, (FLOOR[run.maxTile] + 1) * 1000);
+  const isFast = run => run.moves.length >= 200 && run.moves.length / (ageFor(run) / 1000) > 5;
   let sid;
   let run;
-  for (let tries = 0; tries < 500 && !(run?.moves.length >= 200); tries++) {
+  for (let tries = 0; tries < 500 && !(run && isFast(run)); tries++) {
     sid = crypto.randomUUID();
     run = playRun(await seedForSession(SESSION_SECRET, sid));
   }
-  assert.ok(run.moves.length >= 200, "found a run of 200 moves or more");
-  // The server's own floor for this top plant (MIN_SECONDS_PER_TILE), plus a second.
-  const floor = { 2: 0, 4: 0, 8: 0, 16: 0, 32: 3, 64: 8, 128: 18, 256: 35, 512: 65, 1024: 120 }[run.maxTile];
-  const ageMs = Math.max(run.moves.length * 100, (floor + 1) * 1000);
+  assert.ok(isFast(run), "found a run of 200 moves or more, played fast");
+  const ageMs = ageFor(run);
   const iat = Date.now() - ageMs;
   const session = { sid, iat, sig: await hmacHex(SESSION_SECRET, `${sid}.${iat}`) };
   return { body: await validScore({ session }), fast: run.moves.length / (ageMs / 1000) > 5 };
