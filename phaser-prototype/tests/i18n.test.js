@@ -89,3 +89,11 @@ test("every language asks for storage when a score cannot carry a device id", ()
   for (const [language, text] of Object.entries(TRANSLATIONS)) assert.ok(text.submitNeedsStorage?.trim(), language);
   assert.equal(TRANSLATIONS.tr.submitNeedsStorage, "Skor göndermek için bu sitenin veri saklamasına izin ver.");
 });
+
+// The 2048 plant is the Sakura Crown; its milestone card called it the
+// "Golden Tree", a second name for the same plant.
+test("the 2048 milestone card is titled with the 2048 plant's own name, in every language", () => {
+  for (const [language, names] of Object.entries(TILE_NAMES)) {
+    assert.equal(TRANSLATIONS[language].milestoneTitle, names[10], language);
+  }
+});

@@ -14,9 +14,9 @@ export const LEVELS = [
   { v: 64, name: "Sapling", bg: "#c2d9c2", fg: "#3a5c44" },
   { v: 128, name: "Young Tree", bg: "#a8c9a0", fg: "#2f5230" },
   { v: 256, name: "Mature Tree", bg: "#8eb07e", fg: "#244a26" },
-  { v: 512, name: "Fruit Tree", bg: "#e6c79a", fg: "#7a4a22" },
+  { v: 512, name: "Mini Forest", bg: "#e6c79a", fg: "#7a4a22" },
   { v: 1024, name: "Ancient Tree", bg: "#6f8a60", fg: "#1e3a1a" },
-  { v: 2048, name: "Golden Tree", bg: "#f2d985", fg: "#6b4d12" },
+  { v: 2048, name: "Sakura Crown", bg: "#f2d985", fg: "#6b4d12" },
   { v: 4096, name: "Tree of Life", bg: "#b8e0a0", fg: "#2a5a1a" },
   { v: 8192, name: "Celestial Tree", bg: "#9eb8d6", fg: "#2a3a5e" }
 ];
@@ -34,9 +34,6 @@ LEVELS.forEach((level, index) => {
   level.bg = TILE_PALETTE[index][0];
   level.fg = TILE_PALETTE[index][1];
 });
-LEVELS[8].name = "Mini Forest";
-LEVELS[9].name = "Ancient Tree";
-LEVELS[10].name = "Sakura Crown";
 
 const BY_VALUE = {};
 LEVELS.forEach(l => (BY_VALUE[l.v] = l));
