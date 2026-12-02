@@ -85,7 +85,7 @@ test("the 2048 milestone lets the player play on, and is quicker to become ready
   assert.equal(t.el.scoreForm.hidden, true, "no score is saved at a milestone");
   assert.equal(t.el.finalWorld.textContent, t.text.milestoneKicker);
   assert.equal(t.state.sounds, 0, "no game-over sound for a milestone");
-  assert.ok(t.el.finalTitle.classes.has("overlay-title--ribbon"), "the Golden Tree is named on a ribbon");
+  assert.ok(t.el.finalTitle.classes.has("overlay-title--ribbon"), "the Sakura Crown is named on a ribbon");
   await wait(400);
   assert.equal(t.el.continueBtn.focused, 1);
 });

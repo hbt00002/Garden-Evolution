@@ -1,5 +1,5 @@
 // What the board looks like: the grid of cells, the tiles sitting on them, the
-// puffs of particles when tiles merge and the burst for the Golden Tree. It
+// puffs of particles when tiles merge and the burst for the Sakura Crown (2048). It
 // knows nothing of the rules; the game tells it which tile to create, move,
 // merge or remove, by id, and asks it what a tile's value is.
 //
@@ -249,7 +249,7 @@ export function createBoardView({ board, grid: gridEl, tiles: tilesEl, prefs, ti
     }
   }
 
-  // The Golden Tree: the board glows and a ring of gold bursts from its middle.
+  // The Sakura Crown (2048): the board glows and a ring of gold bursts from its middle.
   function celebrate() {
     board.classList.add("celebrate");
     setTimeout(() => board.classList.remove("celebrate"), 1600);

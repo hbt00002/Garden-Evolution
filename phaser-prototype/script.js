@@ -387,7 +387,7 @@ function spawn(options) {
 }
 
 // What a move does on screen once its slide lands: particles, the merge
-// sound, the board's bump, the Golden Tree, the end card. Pending until the
+// sound, the board's bump, the Sakura Crown's glow, the end card. Pending until the
 // slide ends, or run at once when the next key arrives first.
 let pendingLand = null;
 let landTimer = null;
@@ -786,7 +786,7 @@ document.getElementById("pendingLaterBtn").addEventListener("click", () => {
   document.getElementById("startPlayBtn").focus();
 });
 
-// The Golden Tree: a message, a chime, and (unless motion is reduced) a burst.
+// The Sakura Crown (2048): a message, a chime, and (unless motion is reduced) a burst.
 function celebrate() {
   toast.show(TRANSLATIONS[currentLanguage].crownBloomed, { icon: pixelIcon("flower") });
   audio.playGolden();

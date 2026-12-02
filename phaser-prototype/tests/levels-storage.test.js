@@ -183,3 +183,8 @@ test("the unsent run is kept, read back, forgotten, and survives nothing broken"
     assert.equal(store.loadPendingRun(), null);
   });
 });
+
+test("the 2048 plant's own name is the Sakura Crown, not a second name", async () => {
+  const { LEVELS } = await import("../src/levels.js");
+  assert.equal(LEVELS.find(level => level.v === 2048).name, "Sakura Crown");
+});

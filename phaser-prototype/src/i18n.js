@@ -68,43 +68,43 @@ for (const [language, label] of Object.entries(COMBO_PIANO_LABELS)) {
 }
 const ENDING_COPY = {
   en: {
-    milestoneKicker:"2048 · MILESTONE", milestoneTitle:"Golden Tree", milestoneText:"The garden is complete. Keep growing to reach 8192.", continueGame:"Continue",
+    milestoneKicker:"2048 · MILESTONE", milestoneTitle:"Sakura Crown", milestoneText:"The garden is complete. Keep growing to reach 8192.", continueGame:"Continue",
     victoryKicker:"8192 · FINALE", victoryTitle:"Garden Complete", victoryText:"You reached 8192. The largest plants can no longer merge.", saveFinalScore:"Save your score", currentScore:"Current"
   },
   tr: {
-    milestoneKicker:"2048 · DÖNÜM NOKTASI", milestoneTitle:"Altın Ağaç", milestoneText:"Bahçe tamamlandı. 8192'ye ulaşmak için büyümeye devam edebilirsin.", continueGame:"Devam Et",
+    milestoneKicker:"2048 · DÖNÜM NOKTASI", milestoneTitle:"Sakura Tacı", milestoneText:"Bahçe tamamlandı. 8192'ye ulaşmak için büyümeye devam edebilirsin.", continueGame:"Devam Et",
     victoryKicker:"8192 · FİNAL", victoryTitle:"Bahçe Tamamlandı", victoryText:"8192'ye ulaştın. En büyük bitkiler artık birleşmez.", saveFinalScore:"Skorunu kaydet", currentScore:"Güncel"
   },
   zh: {
-    milestoneKicker:"2048 · 里程碑", milestoneTitle:"黄金树", milestoneText:"花园已经完成。继续培育，向8192前进。", continueGame:"继续",
+    milestoneKicker:"2048 · 里程碑", milestoneTitle:"樱花冠", milestoneText:"花园已经完成。继续培育，向8192前进。", continueGame:"继续",
     victoryKicker:"8192 · 终章", victoryTitle:"花园完成", victoryText:"你已达到8192。最大的植物无法再合并。", saveFinalScore:"保存分数", currentScore:"当前"
   },
   ja: {
-    milestoneKicker:"2048 · 節目", milestoneTitle:"黄金の木", milestoneText:"庭が完成しました。8192を目指して育て続けられます。", continueGame:"続ける",
+    milestoneKicker:"2048 · 節目", milestoneTitle:"桜の冠", milestoneText:"庭が完成しました。8192を目指して育て続けられます。", continueGame:"続ける",
     victoryKicker:"8192 · フィナーレ", victoryTitle:"庭が完成しました", victoryText:"8192に到達しました。最大の植物はこれ以上合成できません。", saveFinalScore:"スコアを保存", currentScore:"現在"
   },
   ko: {
-    milestoneKicker:"2048 · 이정표", milestoneTitle:"황금 나무", milestoneText:"정원이 완성되었습니다. 8192를 향해 계속 키울 수 있습니다.", continueGame:"계속하기",
+    milestoneKicker:"2048 · 이정표", milestoneTitle:"벚꽃 왕관", milestoneText:"정원이 완성되었습니다. 8192를 향해 계속 키울 수 있습니다.", continueGame:"계속하기",
     victoryKicker:"8192 · 피날레", victoryTitle:"정원 완성", victoryText:"8192에 도달했습니다. 가장 큰 식물은 더 이상 합칠 수 없습니다.", saveFinalScore:"점수 저장", currentScore:"현재"
   },
   es: {
-    milestoneKicker:"2048 · HITO", milestoneTitle:"Árbol Dorado", milestoneText:"El jardín está completo. Puedes seguir creciendo hasta 8192.", continueGame:"Continuar",
+    milestoneKicker:"2048 · HITO", milestoneTitle:"Corona de sakura", milestoneText:"El jardín está completo. Puedes seguir creciendo hasta 8192.", continueGame:"Continuar",
     victoryKicker:"8192 · FINAL", victoryTitle:"Jardín completado", victoryText:"Has alcanzado 8192. Las plantas más grandes ya no pueden combinarse.", saveFinalScore:"Guarda tu puntuación", currentScore:"Actual"
   },
   pt: {
-    milestoneKicker:"2048 · MARCO", milestoneTitle:"Árvore Dourada", milestoneText:"O jardim está completo. Você pode continuar crescendo até 8192.", continueGame:"Continuar",
+    milestoneKicker:"2048 · MARCO", milestoneTitle:"Coroa de sakura", milestoneText:"O jardim está completo. Você pode continuar crescendo até 8192.", continueGame:"Continuar",
     victoryKicker:"8192 · FINAL", victoryTitle:"Jardim concluído", victoryText:"Você chegou a 8192. As maiores plantas não podem mais se combinar.", saveFinalScore:"Salve sua pontuação", currentScore:"Atual"
   },
   fr: {
-    milestoneKicker:"2048 · ÉTAPE", milestoneTitle:"Arbre d'Or", milestoneText:"Le jardin est achevé. Vous pouvez continuer à pousser jusqu'à 8192.", continueGame:"Continuer",
+    milestoneKicker:"2048 · ÉTAPE", milestoneTitle:"Couronne de sakura", milestoneText:"Le jardin est achevé. Vous pouvez continuer à pousser jusqu'à 8192.", continueGame:"Continuer",
     victoryKicker:"8192 · FINALE", victoryTitle:"Jardin terminé", victoryText:"Vous avez atteint 8192. Les plus grandes plantes ne peuvent plus fusionner.", saveFinalScore:"Enregistrer votre score", currentScore:"Actuel"
   },
   de: {
-    milestoneKicker:"2048 · MEILENSTEIN", milestoneTitle:"Goldener Baum", milestoneText:"Der Garten ist vollendet. Du kannst bis 8192 weiterwachsen.", continueGame:"Weiterspielen",
+    milestoneKicker:"2048 · MEILENSTEIN", milestoneTitle:"Kirschblütenkrone", milestoneText:"Der Garten ist vollendet. Du kannst bis 8192 weiterwachsen.", continueGame:"Weiterspielen",
     victoryKicker:"8192 · FINALE", victoryTitle:"Garten vollendet", victoryText:"Du hast 8192 erreicht. Die größten Pflanzen können nicht weiter verschmelzen.", saveFinalScore:"Punktzahl speichern", currentScore:"Aktuell"
   },
   ru: {
-    milestoneKicker:"2048 · РУБЕЖ", milestoneTitle:"Золотое дерево", milestoneText:"Сад завершён. Можно продолжить рост до 8192.", continueGame:"Продолжить",
+    milestoneKicker:"2048 · РУБЕЖ", milestoneTitle:"Сакуровая крона", milestoneText:"Сад завершён. Можно продолжить рост до 8192.", continueGame:"Продолжить",
     victoryKicker:"8192 · ФИНАЛ", victoryTitle:"Сад завершён", victoryText:"Вы достигли 8192. Самые крупные растения больше не объединяются.", saveFinalScore:"Сохранить результат", currentScore:"Текущий"
   }
 };
