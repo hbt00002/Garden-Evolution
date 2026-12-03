@@ -7,7 +7,8 @@ paste. Pictures are in this folder (see the end).
 - **Category:** Games › Puzzle
 - **Price:** Free, no in-app purchases, no ads
 - **Privacy policy URL:** https://play.gardenevolution.workers.dev/privacy
-- **Support / marketing URL:** https://play.gardenevolution.workers.dev
+- **Support URL:** https://play.gardenevolution.workers.dev/support
+- **Marketing URL:** https://play.gardenevolution.workers.dev
 - **Contact email:** gardenevolution@outlook.com
 
 ## Texts

@@ -119,6 +119,8 @@ async function moderationReady(env) {
 const HIDE_AFTER_REPORTS = 3;
 const REPORT_RATE_LIMIT = 20;
 const MAX_REPORT_BYTES = 1024;
+// Who reported a name is forgotten after this long (see /privacy).
+const REPORT_RETENTION_MS = 90 * 24 * 60 * 60 * 1000;
 
 // Who reported: a salted hash of the IP address alone. The device id is made
 // up by the game, so one person could pose as three; an address is harder.
@@ -870,6 +872,12 @@ async function handleScheduledCleanup(env) {
     await env.DB.prepare("DELETE FROM flagged_scores WHERE created_at < ?").bind(new Date(Date.now() - FLAG_RETENTION_MS).toISOString()).run();
   } catch (error) {
     console.warn("Could not trim daily counters", error?.message);   // table not migrated yet
+  }
+  try {
+    // A name hidden by reports stays hidden; only the reports themselves go.
+    await env.DB.prepare("DELETE FROM name_reports WHERE created_at < ?").bind(new Date(Date.now() - REPORT_RETENTION_MS).toISOString()).run();
+  } catch (error) {
+    console.warn("Could not trim name reports", error?.message);   // table not migrated yet
   }
   try {
     await env.DB.prepare("DELETE FROM client_errors WHERE last_seen < ?")

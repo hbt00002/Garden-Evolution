@@ -868,3 +868,15 @@ test("the nightly cleanup forgets flags after 90 days", async () => {
   await cron.settled();
   assert.deepEqual(env.DB.sqlite.prepare("SELECT player_name FROM flagged_scores").all().map(r => r.player_name), ["recent"]);
 });
+
+test("the nightly cleanup forgets name reports after 90 days", async () => {
+  installCacheStub();
+  const env = makeEnv();
+  const insert = env.DB.sqlite.prepare("INSERT INTO name_reports (name_key, reporter, created_at) VALUES (?, 'r1', ?)");
+  insert.run("old", new Date(Date.now() - 91 * DAY_MS).toISOString());
+  insert.run("recent", new Date(Date.now() - 89 * DAY_MS).toISOString());
+  const cron = makeCtx();
+  await worker.scheduled({}, env, cron);
+  await cron.settled();
+  assert.deepEqual(env.DB.sqlite.prepare("SELECT name_key FROM name_reports").all().map(r => r.name_key), ["recent"]);
+});
