@@ -16,6 +16,7 @@ async function setup({ blocked = false } = {}) {
   globalThis.Element = FakeElement;
   globalThis.HTMLElement = class {};
   const win = new FakeElement();
+  win.innerWidth = 400;
   globalThis.window = win;
   const board = new FakeElement();
   const moves = [];
@@ -75,4 +76,24 @@ test("the board keeps the browser from scrolling under a finger, except on its c
   assert.equal(t.board.fire("touchmove"), true);
   assert.equal(t.board.fire("touchstart", { target: new FakeElement({ interactive: true }) }), false);
   assert.equal(t.board.listeners.touchstart[0].options.passive, false);
+});
+
+// Android's back gesture (and iOS's) is a finger moving in from the screen's
+// side edge. The phone takes it, but the board would see it too: one touch
+// would make a move and leave the game.
+test("a finger coming in from the screen's side edge is the system's back gesture, not a move", async () => {
+  const t = await setup();
+  const swipe = (x0, x1, y0 = 300, y1 = y0, pointerType = "touch") => {
+    t.board.fire("pointerdown", { clientX: x0, clientY: y0, pointerId: 1, pointerType });
+    t.board.fire("pointermove", { clientX: x1, clientY: y1, pointerId: 1, pointerType });
+    t.board.fire("pointerup", { clientX: x1, clientY: y1, pointerId: 1, pointerType });
+  };
+  swipe(10, 90);     // in from the left edge
+  swipe(392, 300);   // in from the right edge
+  assert.deepEqual(t.moves, []);
+  swipe(10, 10, 200, 280);   // down along the edge: the system does not take it
+  swipe(392, 392, 280, 200);
+  swipe(30, 110);            // just inside the edge zone
+  swipe(10, 90, 300, 300, "mouse");   // a mouse has no back gesture
+  assert.deepEqual(t.moves, ["down", "up", "right", "right"]);
 });

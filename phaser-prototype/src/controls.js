@@ -4,6 +4,19 @@
 import { directionForKey, swipeDirection } from "./input.js";
 
 const SWIPE_THRESHOLD = 24;
+// The strip along each side of the screen where Android's back gesture (and
+// iOS's) begins: about 24 dp at the default sensitivity.
+const EDGE_ZONE = 24;
+
+// A touch that starts in a side edge zone and heads inwards is the system's
+// back gesture; the phone acts on it, so the board must not make a move too.
+// Along the edge (up or down), or with a mouse, it is an ordinary swipe.
+function isEdgeGesture(start, dir) {
+  if (start.type !== "touch") return false;
+  if (dir === "right") return start.x < EDGE_ZONE;
+  if (dir === "left") return start.x > window.innerWidth - EDGE_ZONE;
+  return false;
+}
 
 const INTERACTIVE = "input, textarea, select, button, form, [contenteditable='true']";
 const isInteractiveControl = target => target instanceof Element && Boolean(target.closest(INTERACTIVE));
@@ -30,15 +43,16 @@ export function installControls({ board, onMove, blocked, onGesture }) {
       return;
     }
     onGesture();
-    pointerStart = { x: event.clientX, y: event.clientY, id: event.pointerId };
+    pointerStart = { x: event.clientX, y: event.clientY, id: event.pointerId, type: event.pointerType };
   });
   board.addEventListener("pointermove", event => {
     if (isInteractiveControl(event.target)) return;
     if (!pointerStart || event.pointerId !== pointerStart.id) return;
     const dir = swipeDirection(event.clientX - pointerStart.x, event.clientY - pointerStart.y, SWIPE_THRESHOLD);
     if (!dir) return;
+    const start = pointerStart;
     pointerStart = null;
-    onMove(dir);
+    if (!isEdgeGesture(start, dir)) onMove(dir);
   });
   const endPointer = event => { if (pointerStart && event.pointerId === pointerStart.id) pointerStart = null; };
   board.addEventListener("pointerup", endPointer);
