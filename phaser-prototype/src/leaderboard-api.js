@@ -3,6 +3,7 @@
 // a web page instead), and a client that keeps each board for 30 seconds.
 
 import { apiUrl } from "./endpoint.js";
+import { dayKey } from "./daily.js";
 
 const CACHE_MS = 30_000;
 const TIMEOUT_MS = 10_000;
@@ -21,22 +22,26 @@ export async function leaderboardRequest(options = {}, path = "/api/leaderboard"
   } finally { clearTimeout(timeout); }
 }
 
-export function createLeaderboardApi({ now = () => Date.now() } = {}) {
+// today(): the player's date, whose board today's garden shows.
+export function createLeaderboardApi({ now = () => Date.now(), today = () => dayKey(now()) } = {}) {
   let cache = {};
 
+  // Today's garden is a board per date: at midnight the old one is not kept.
+  const query = period => (period === "daily" ? `period=daily&day=${today()}` : `period=${period}`);
   const isFresh = period => {
     const cached = cache[period];
-    return Boolean(cached && now() - cached.time < CACHE_MS);
+    return Boolean(cached && now() - cached.time < CACHE_MS && cached.query === query(period));
   };
 
   async function board(period) {
     if (isFresh(period)) return cache[period].entries;
-    const path = period === "all" ? "/api/leaderboard" : `/api/leaderboard?period=${period}`;
+    const asked = query(period);
+    const path = period === "all" ? "/api/leaderboard" : `/api/leaderboard?${asked}`;
     const response = await leaderboardRequest({ headers: { accept: "application/json" } }, path);
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error("leaderboard_load_failed");
     const entries = Array.isArray(data.entries) ? data.entries : [];
-    cache[period] = { time: now(), entries };
+    cache[period] = { time: now(), entries, query: asked };
     return entries;
   }
 
@@ -44,7 +49,7 @@ export function createLeaderboardApi({ now = () => Date.now() } = {}) {
   async function me(period, deviceId) {
     const response = await leaderboardRequest(
       { headers: { accept: "application/json" } },
-      `/api/leaderboard/me?period=${period}&device=${encodeURIComponent(deviceId)}`
+      `/api/leaderboard/me?${query(period)}&device=${encodeURIComponent(deviceId)}`
     );
     if (!response.ok) throw new Error("rank_load_failed");
     return response.json();

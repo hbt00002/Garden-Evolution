@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import worker, { expectedStage, flagReasons, isTimingPlausible, recordFlag, seedForSession } from "../cloudflare/worker.js";
 import { applyMove, createGame, replayGame } from "../src/game-core.js";
 import { ORIGIN, RATE_LIMIT_SALT, SESSION_SECRET, hmacHex, installCacheStub, makeEnv, playRun } from "./helpers/worker-env.js";
-import { dayKey, previousDay } from "../src/daily.js";
+import { utcDayKey as dayKey, previousDay } from "../src/daily.js";
 
 /* ---------- Test doubles ---------- */
 

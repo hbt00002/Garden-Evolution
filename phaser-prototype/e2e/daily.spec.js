@@ -195,3 +195,27 @@ test("a missed day ends the streak, and the Turkish button says so in Turkish", 
   await openGame(page);
   await expect(page.locator("#startDailySub")).toHaveText("2 günlük serini bozma");
 });
+
+// Today's garden follows the player's own date: on an island at UTC+14 or
+// UTC-12 the game asks for that date's garden and its board, and the Worker
+// hands it out.
+for (const [zone, offset] of [["Pacific/Kiritimati", 14 * 60], ["Etc/GMT+12", -12 * 60]]) {
+  test.describe(zone, () => {
+    test.use({ timezoneId: zone });
+    test(`${zone}: today's garden and its board are the player's own date`, async ({ page }) => {
+      const local = dayKey(Date.now(), offset);
+      const session = page.waitForResponse(response => response.url().includes("/api/session?mode=daily"));
+      await startDaily(page);
+      const response = await session;
+      expect(response.url()).toContain(`day=${local}`);
+      expect(response.status()).toBe(200);
+      expect((await response.json()).daily).toBe(local);
+      const board = page.waitForResponse(response => response.url().includes("/api/leaderboard?period=daily"));
+      await page.locator("#leaderboardBtn").click();
+      await page.locator("#lbTab-daily").click();
+      const answer = await board;
+      expect(answer.url()).toContain(`day=${local}`);
+      expect((await answer.json()).day).toBe(local);
+    });
+  });
+}

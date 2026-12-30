@@ -3,6 +3,7 @@
 // finished run and accept its score. Requested when play begins so its issue
 // time reflects actual play time, not however long the submit form took to
 // open. Without one (offline, a failed request) the game is played unranked.
+import { dayKey } from "./daily.js";
 import { apiUrl } from "./endpoint.js";
 import { isSessionUsable } from "./game-save.js";
 
@@ -24,7 +25,8 @@ export function randomSeed() {
 // to a newer one. errorMessage(): the player-facing text when a session fails.
 // onIssued(): called once a session has been stored (the game saves itself).
 // getMode(): "daily" asks for a session of today's garden (the day's seed).
-export function createGameSession({ getGeneration, errorMessage, onIssued = () => {}, getMode = () => "classic" }) {
+// getDay(): which date's garden: the run's own, on the player's clock.
+export function createGameSession({ getGeneration, errorMessage, onIssued = () => {}, getMode = () => "classic", getDay = () => dayKey() }) {
   let session = null;
   let pending = null;
 
@@ -34,7 +36,7 @@ export function createGameSession({ getGeneration, errorMessage, onIssued = () =
     const daily = getMode() === "daily";
     pending = (async () => {
       try {
-        const response = await fetch(apiUrl(daily ? "/api/session?mode=daily" : "/api/session"), {
+        const response = await fetch(apiUrl(daily ? `/api/session?mode=daily&day=${getDay()}` : "/api/session"), {
           method: "POST",
           headers: { accept: "application/json" }
         });

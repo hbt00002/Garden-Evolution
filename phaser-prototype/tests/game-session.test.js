@@ -104,3 +104,10 @@ test("a random seed is an unsigned 32-bit integer", () => {
     assert.ok(Number.isInteger(seed) && seed >= 0 && seed <= 0xffffffff);
   }
 });
+
+test("today's garden asks for the run's own date, the player's date", async () => {
+  const calls = stub(() => ok({ ...freshSession(), daily: "2026-10-23" }));
+  const { session } = setup({ getMode: () => "daily", getDay: () => "2026-10-23" });
+  await session.ensure();
+  assert.equal(calls[0].path, "/api/session?mode=daily&day=2026-10-23");
+});
