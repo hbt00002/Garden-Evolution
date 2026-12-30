@@ -4,12 +4,13 @@
 // music/sound-effect settings and the unlock-on-first-touch dance browsers
 // require. The game tells it which world is showing and whether the start menu
 // is up, and calls the play* functions; it never touches Web Audio itself.
-import { loadPref, savePref } from "./storage.js";
+import { loadNumberPref, loadPref, savePref } from "./storage.js";
 
 export function createAudio({ getStage, isMenu }) {
-  // Music volume intentionally starts fresh on every page load.
-  let musicVolume = 100;
-  let musicOn = true;
+  // Remembered, like the other sound settings: an app that opens at full
+  // volume after the player turned it down is a nuisance.
+  let musicVolume = loadNumberPref("gardenEvolutionMusicVolume", 100, 0, 100);
+  let musicOn = musicVolume > 0;
   let pianoOn = loadPref("gardenEvolutionComboPiano", true);
   let sfxOn = loadPref("gardenEvolutionSfx", true);
 
@@ -409,8 +410,9 @@ export function createAudio({ getStage, isMenu }) {
     stopProceduralMusic();
   }
   function setMusicVolume(value) {
-    musicVolume = Math.min(100, Math.max(0, Number(value) || 0));
+    musicVolume = Math.min(100, Math.max(0, Math.round(Number(value)) || 0));
     musicOn = musicVolume > 0;
+    savePref("gardenEvolutionMusicVolume", musicVolume);
     menuMusic.volume = 0.38 * (musicVolume / 100);
     if (audioCtx && musicBus) musicBus.gain.value = GAMEPLAY_MUSIC_GAIN * (musicVolume / 100);
     if (!musicOn) {

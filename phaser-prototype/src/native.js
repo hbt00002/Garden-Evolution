@@ -89,3 +89,13 @@ export async function onBackButton(handled, native = isNativeApp()) {
     if (!handled()) App.minimizeApp();
   });
 }
+
+// The app going to the background and coming back (a call, the lock screen,
+// the app switcher). A phone's web view can be late, or silent, with
+// visibilitychange there, and a store reviewer hearing music from a
+// backgrounded app rejects it.
+export async function onAppActiveChange(changed, native = isNativeApp(), loadApp = () => import("@capacitor/app")) {
+  if (!native) return;
+  const { App } = await loadApp();
+  App.addListener("appStateChange", ({ isActive }) => changed(Boolean(isActive)));
+}

@@ -188,3 +188,18 @@ test("a menu track that autoplayed before the first tap plays again after a trip
   await Promise.resolve();
   assert.ok(log.played > played, "the menu track is asked to play again");
 });
+
+test("the music volume is remembered for the next time the game opens", async () => {
+  const { audio } = await loadAudio();
+  audio.setMusicVolume(35);
+  assert.equal(localStorage.getItem("gardenEvolutionMusicVolume"), "35");
+  const { createAudio } = await import(`../src/audio.js?${Math.random()}`);
+  const next = createAudio({ getStage: () => 1, isMenu: () => true });
+  assert.equal(next.musicVolume, 35);
+  assert.equal(next.musicOn, true);
+  localStorage.setItem("gardenEvolutionMusicVolume", "0");
+  const muted = createAudio({ getStage: () => 1, isMenu: () => true });
+  assert.equal(muted.musicOn, false, "music switched off stays off");
+  localStorage.setItem("gardenEvolutionMusicVolume", "loud");
+  assert.equal(createAudio({ getStage: () => 1, isMenu: () => true }).musicVolume, 100, "nonsense falls back to full");
+});
