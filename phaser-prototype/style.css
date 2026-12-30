@@ -1103,15 +1103,6 @@ body:has(#overlay.show) .toast { position: fixed; z-index: 75; top: calc(12px + 
 /* ============================================================
    REDUCED MOTION
    ============================================================ */
-.score-confirm-modal {
-  position:fixed; inset:0; z-index:120; display:grid; place-items:center;
-  padding:20px; background:rgba(12, 24, 27, .68);
-  contain:layout paint style;
-}
-.score-confirm-modal[hidden] { display:none; }
-body.score-confirm-open .env-sky *,
-body.score-confirm-open .env-particle { animation-play-state:paused !important; }
-
 @media (prefers-reduced-motion: reduce) {
   .start-title, .start-btn, .start-screen.leaving, .start-btn::after { animation: none !important; transition: none !important; }
   .env-particle { display: none; }

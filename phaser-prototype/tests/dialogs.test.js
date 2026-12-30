@@ -29,7 +29,6 @@ function setup({ viewActive = false } = {}) {
     settings: new FakeElement("settings", { focusables: [control("a"), control("b"), control("c")] }),
     leaderboard: new FakeElement("leaderboard", { focusables: [control("x"), control("y")] }),
     achievements: new FakeElement("achievements", { focusables: [control("close")] }),
-    scoreConfirm: new FakeElement("confirm", { focusables: [control("no"), control("yes")] }),
     endCard: new FakeElement("end", { focusables: [control("again")] }),
     announcer: new FakeElement("announcer")
   };
@@ -62,7 +61,7 @@ test("behind the start menu the game is inert", () => {
 });
 
 test("a modal makes both the game and the start menu inert", () => {
-  for (const modal of ["settings", "leaderboard", "scoreConfirm"]) {
+  for (const modal of ["settings", "leaderboard", "achievements"]) {
     const t = setup();
     t.els.startScreen.hidden = false;
     t.els[modal].hidden = false;
@@ -110,8 +109,6 @@ test("the topmost dialog is the one whose controls Tab cycles through", () => {
   assert.equal(t.dialogs.topDialog(), t.els.settings);
   t.els.leaderboard.hidden = false;
   assert.equal(t.dialogs.topDialog(), t.els.leaderboard);
-  t.els.scoreConfirm.hidden = false;
-  assert.equal(t.dialogs.topDialog(), t.els.scoreConfirm);
 });
 
 test("Tab wraps inside an open dialog, and is left alone with none open", () => {

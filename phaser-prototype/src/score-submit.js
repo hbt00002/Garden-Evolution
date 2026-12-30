@@ -1,62 +1,23 @@
-// Saving a finished run to the leaderboard: the name form on the end card and
-// the "this is lower than your current score" confirmation. The server replays
+// Saving a finished run to the leaderboard: the name form on the end card (and
+// on the unsent-run card). The server replays
 // the recorded moves and accepts the score only if the finished game matches,
 // so what is sent is the record of the run, not just a number.
-import { LOWER_SCORE_COPY } from "./i18n.js";
 import { leaderboardRequest } from "./leaderboard-api.js";
 import { stageFor } from "./levels.js";
 import { loadDeviceId, savePlayerName } from "./storage.js";
 import { cleanName } from "./player-name.js";
 
-// elements: the end card's form and the confirmation dialog.
+// elements: the form, its name field, its button and its status line.
 // getRun(): { ranked, session, score, maxValueReached, bestCombo, moves } for the run on screen.
 // onSaved(data): called once a score is accepted (the game shows the leaderboard);
 // data.daily is set when it joined today's garden.
 // onFailed(reason, final): a send did not go through; final when trying again
 // cannot help (today's garden already sent, a banned device).
-export function createScoreSubmit({ elements, text: getText, language, getRun, syncInert, onSaved, onFailed = () => {} }) {
+export function createScoreSubmit({ elements, text: getText, getRun, onSaved, onFailed = () => {} }) {
   const {
-    form: scoreFormEl, playerName: playerNameEl, submitBtn: submitScoreBtn, status: scoreSubmitStatusEl,
-    confirm: lowerScoreConfirmEl, confirmTitle: lowerScoreTitleEl, confirmMessage: lowerScoreMessageEl,
-    cancel: cancelLowerScoreBtn, accept: confirmLowerScoreBtn
+    form: scoreFormEl, playerName: playerNameEl, submitBtn: submitScoreBtn, status: scoreSubmitStatusEl
   } = elements;
   let scoreSubmitted = false;
-
-  function confirmLowerScore(currentScore, newScore) {
-    const copy = LOWER_SCORE_COPY[language()] || LOWER_SCORE_COPY.en;
-    lowerScoreTitleEl.textContent = copy[0];
-    lowerScoreMessageEl.textContent = copy[1]
-      .replace("{newScore}", Number(newScore).toLocaleString(language()))
-      .replace("{currentScore}", Number(currentScore).toLocaleString(language()));
-    cancelLowerScoreBtn.textContent = copy[2];
-    confirmLowerScoreBtn.textContent = copy[3];
-    lowerScoreConfirmEl.hidden = false;
-    syncInert();
-    document.body.classList.add("score-confirm-open");
-    window.dispatchEvent(new CustomEvent("garden:score-confirm", { detail: { open: true } }));
-    confirmLowerScoreBtn.focus();
-    return new Promise(resolve => {
-      const finish = accepted => {
-        lowerScoreConfirmEl.hidden = true;
-        syncInert();
-        document.body.classList.remove("score-confirm-open");
-        window.dispatchEvent(new CustomEvent("garden:score-confirm", { detail: { open: false } }));
-        cancelLowerScoreBtn.removeEventListener("click", cancel);
-        confirmLowerScoreBtn.removeEventListener("click", confirm);
-        lowerScoreConfirmEl.removeEventListener("click", backdrop);
-        document.removeEventListener("keydown", escape);
-        resolve(accepted);
-      };
-      const cancel = () => finish(false);
-      const confirm = () => finish(true);
-      const backdrop = event => { if (event.target === lowerScoreConfirmEl) cancel(); };
-      const escape = event => { if (event.key === "Escape") cancel(); };
-      cancelLowerScoreBtn.addEventListener("click", cancel);
-      confirmLowerScoreBtn.addEventListener("click", confirm);
-      lowerScoreConfirmEl.addEventListener("click", backdrop);
-      document.addEventListener("keydown", escape);
-    });
-  }
 
   async function submitScore(event) {
     event.preventDefault();
@@ -91,24 +52,12 @@ export function createScoreSubmit({ elements, text: getText, language, getRun, s
           deviceId,
           session
       };
-      const send = replaceLowerScore => leaderboardRequest({
-          method: "POST",
-          headers: { "content-type": "application/json", accept: "application/json" },
-          body: JSON.stringify({ ...payload, replaceLowerScore })
-        });
-      let response = await send(false);
-      let data = await response.json().catch(() => ({}));
-      if (response.status === 409 && data.code === "lower_score_confirmation_required") {
-        const accepted = await confirmLowerScore(data.currentScore, run.score);
-        if (!accepted) {
-          submitScoreBtn.disabled = false;
-          submitScoreBtn.textContent = getText().submit;
-          scoreSubmitStatusEl.textContent = "";
-          return;
-        }
-        response = await send(true);
-        data = await response.json().catch(() => ({}));
-      }
+      const response = await leaderboardRequest({
+        method: "POST",
+        headers: { "content-type": "application/json", accept: "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const data = await response.json().catch(() => ({}));
       if (data.code === "name_not_allowed") throw new Error("name_not_allowed");
       if (data.code === "device_required") throw new Error("device_required");
       if (data.code === "daily_already_played") throw new Error("daily_already_played");

@@ -304,26 +304,29 @@ test("device: a better score replaces the device's row, keeping one row per devi
   assert.equal(all[0].player_name, "Second");
 });
 
-test("device: a lower score needs confirmation and only overwrites when confirmed", async () => {
+test("device: a lower score is accepted, joins the weekly log and leaves the all-time best alone", async () => {
   installCacheStub();
   const env = makeEnv();
   const deviceId = crypto.randomUUID();
   const [low, high] = await lowAndHigh(deviceId);
   assert.equal((await submit(env, high)).status, 201);
 
-  const first = await submit(env, low);
-  assert.equal(first.status, 409);
-  const conflict = await first.json();
-  assert.equal(conflict.code, "lower_score_confirmation_required");
-  assert.equal(conflict.currentScore, high.score);
-  assert.equal(rows(env)[0].score, high.score);
-
-  // The 409 happens before the session is consumed, so the same session can
-  // be re-sent with the explicit confirmation flag.
-  const confirmed = await submit(env, { ...low, replaceLowerScore: true });
-  assert.equal(confirmed.status, 201);
+  const lower = await submit(env, low);
+  assert.equal(lower.status, 201);
   assert.equal(rows(env).length, 1);
-  assert.equal(rows(env)[0].score, low.score);
+  assert.equal(rows(env)[0].score, high.score);
+  const logged = env.DB.sqlite.prepare("SELECT score FROM score_log WHERE device_id = ? ORDER BY score").all(deviceId).map(r => r.score);
+  assert.deepEqual(logged, [low.score, high.score]);
+});
+
+test("device: an old client's request to replace the best with a lower score is ignored", async () => {
+  installCacheStub();
+  const env = makeEnv();
+  const deviceId = crypto.randomUUID();
+  const [low, high] = await lowAndHigh(deviceId);
+  assert.equal((await submit(env, high)).status, 201);
+  assert.equal((await submit(env, { ...low, replaceLowerScore: true })).status, 201);
+  assert.equal(rows(env)[0].score, high.score);
 });
 
 test("device: a score without a valid device id is refused", async () => {

@@ -227,16 +227,6 @@ window.addEventListener("garden:world-focus", event => {
   }
 });
 
-window.addEventListener("garden:score-confirm", event => {
-  if (event.detail?.open) {
-    game.loop.sleep();
-    boardGame.loop.sleep();
-  } else if (!document.hidden && motionAllowed) {
-    game.loop.wake();
-    boardGame.loop.wake();
-  }
-});
-
 document.addEventListener("visibilitychange", () => {
   if (document.hidden || !motionAllowed) {
     game.loop.sleep();

@@ -78,7 +78,6 @@ const scoreFormEl = document.getElementById("scoreForm");
 const playerNameEl = document.getElementById("playerName");
 const submitScoreBtn = document.getElementById("submitScoreBtn");
 const scoreSubmitStatusEl = document.getElementById("scoreSubmitStatus");
-const lowerScoreConfirmEl = document.getElementById("lowerScoreConfirm");
 const settingsBtn = document.getElementById("settingsBtn");
 const settingsPanel = document.getElementById("settingsPanel");
 const settingsCloseBtn = document.getElementById("settingsClose");
@@ -359,7 +358,6 @@ const dialogs = createDialogs({
     settings: settingsPanel,
     leaderboard: leaderboardModalEl,
     achievements: achievementsModalEl,
-    scoreConfirm: lowerScoreConfirmEl,
     endCard: overlayEl,
     announcer: announcerEl
   },
@@ -675,15 +673,9 @@ const scoreSubmit = createScoreSubmit({
     form: scoreFormEl,
     playerName: playerNameEl,
     submitBtn: submitScoreBtn,
-    status: scoreSubmitStatusEl,
-    confirm: lowerScoreConfirmEl,
-    confirmTitle: document.getElementById("lowerScoreTitle"),
-    confirmMessage: document.getElementById("lowerScoreMessage"),
-    cancel: document.getElementById("cancelLowerScore"),
-    accept: document.getElementById("confirmLowerScore")
+    status: scoreSubmitStatusEl
   },
   text: () => TRANSLATIONS[currentLanguage],
-  language: () => currentLanguage,
   getRun: () => ({
     ranked: isRankedRun(),
     session: gameSession.current,
@@ -692,7 +684,6 @@ const scoreSubmit = createScoreSubmit({
     bestCombo,
     moves: moveLog
   }),
-  syncInert,
   // The board the score joined (all time, or today's garden), with the
   // player's new rank, after a short pause.
   onSaved: data => {
@@ -752,15 +743,9 @@ createScoreSubmit({
     form: pendingRunEl,
     playerName: pendingNameEl,
     submitBtn: document.getElementById("pendingSendBtn"),
-    status: document.getElementById("pendingStatus"),
-    confirm: lowerScoreConfirmEl,
-    confirmTitle: document.getElementById("lowerScoreTitle"),
-    confirmMessage: document.getElementById("lowerScoreMessage"),
-    cancel: document.getElementById("cancelLowerScore"),
-    accept: document.getElementById("confirmLowerScore")
+    status: document.getElementById("pendingStatus")
   },
   text: () => TRANSLATIONS[currentLanguage],
-  language: () => currentLanguage,
   getRun: () => ({
     ranked: Boolean(pendingShown),
     session: pendingShown?.session,
@@ -769,7 +754,6 @@ createScoreSubmit({
     bestCombo: pendingShown?.bestCombo,
     moves: pendingShown?.moves
   }),
-  syncInert,
   onSaved: () => {
     clearPendingRun();
     pendingShown = null;
@@ -1057,7 +1041,7 @@ if (nativeApp) {
 // goes to the background.
 onBackButton(() => {
   const open = !restartPanel.hidden || leaderboard.isOpen() || achievementsPanel.isOpen() || settings.isOpen()
-    || Boolean(worldView?.active) || !lowerScoreConfirmEl.hidden;
+    || Boolean(worldView?.active);
   if (open) document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
   return open;
 }, nativeApp);

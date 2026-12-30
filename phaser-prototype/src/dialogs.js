@@ -7,14 +7,13 @@ import { nextFocus } from "./focus-trap.js";
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 // elements: main (the game), startScreen, restart (the new-game prompt),
-// settings, leaderboard, achievements, scoreConfirm (the lower-score question),
-// endCard and announcer (a status region).
+// settings, leaderboard, achievements, endCard and announcer (a status region).
 // viewActive(): the garden view or a world showcase has the screen.
 export function createDialogs({ elements, viewActive }) {
-  const { main, startScreen, restart, settings, leaderboard, achievements, scoreConfirm, endCard, announcer } = elements;
+  const { main, startScreen, restart, settings, leaderboard, achievements, endCard, announcer } = elements;
 
   // A modal dialog is open (the restart prompt and the end card are not modal in this sense).
-  const modalOpen = () => !settings.hidden || !leaderboard.hidden || !achievements.hidden || !scoreConfirm.hidden;
+  const modalOpen = () => !settings.hidden || !leaderboard.hidden || !achievements.hidden;
 
   // The menus the player opens on purpose, which pause the combo's energy.
   const menusOpen = () => !restart.hidden || !settings.hidden || !leaderboard.hidden || !achievements.hidden;
@@ -40,7 +39,6 @@ export function createDialogs({ elements, viewActive }) {
 
   // The topmost open dialog, whose controls Tab cycles through.
   function topDialog() {
-    if (!scoreConfirm.hidden) return scoreConfirm;
     if (!leaderboard.hidden) return leaderboard;
     if (!achievements.hidden) return achievements;
     if (!settings.hidden) return settings;
