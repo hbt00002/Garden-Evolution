@@ -241,11 +241,12 @@ test.describe("switching it off", () => {
     await expect(page.locator("#tiles .tile")).toHaveCount(2);
     await expect(page.locator("#viewBtn")).toBeHidden();
     await expect(page.locator("body")).toHaveClass(/no-garden-view/);
-    // Three controls in a row, none squeezed into a 42 px column.
+    // Three square tools and New Game in a row, none squeezed out of shape.
     const widths = await page.evaluate(() =>
       [...document.querySelectorAll(".controls > .btn")].filter(b => b.offsetParent).map(b => Math.round(b.getBoundingClientRect().width)));
-    expect(widths).toHaveLength(3);
-    expect(widths[1], "the Leaderboard button").toBeGreaterThan(90);
+    expect(widths).toHaveLength(4);
+    expect(widths.slice(0, 3)).toEqual([44, 44, 44]);
+    expect(widths[3], "the New Game button").toBeGreaterThan(90);
     expect(page.problems).toEqual([]);
   });
 });
