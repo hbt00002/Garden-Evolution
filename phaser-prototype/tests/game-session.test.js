@@ -104,3 +104,52 @@ test("a random seed is an unsigned 32-bit integer", () => {
     assert.ok(Number.isInteger(seed) && seed >= 0 && seed <= 0xffffffff);
   }
 });
+
+// On a slow network a new game waits up to 3 s for its session. When a run
+// ends, the next game's session is fetched while the player reads the end
+// card, so "Play again" starts at once.
+test("a session fetched ahead starts the next game at once, and is used only once", async () => {
+  let seed = 0;
+  const calls = stub(() => ok(freshSession(++seed)));
+  const { session, state } = setup();
+  session.prefetch();
+  session.prefetch();
+  await new Promise(resolve => setTimeout(resolve, 0));
+  assert.equal(calls.length, 1, "one spare at a time");
+  session.adopt(null);
+  state.generation++;
+  assert.equal((await session.ensure()).seed, 1);
+  assert.equal(calls.length, 1, "no wait for the network");
+  assert.equal(session.current.seed, 1);
+  session.adopt(null);
+  state.generation++;
+  assert.equal((await session.ensure()).seed, 2, "the spare is gone: a new one is fetched");
+  assert.equal(calls.length, 2);
+});
+
+test("today's garden never takes the spare, and an old spare is not used", async () => {
+  const calls = stub(() => ok({ ...freshSession(5), daily: "2026-10-23" }));
+  let mode = "classic";
+  const { session } = setup({ getMode: () => mode, getDay: () => "2026-10-23" });
+  session.prefetch();
+  await new Promise(resolve => setTimeout(resolve, 0));
+  mode = "daily";
+  await session.ensure();
+  assert.equal(calls.length, 2, "the daily game asks for its own session");
+
+  const old = stub(() => ok({ ...freshSession(9), iat: Date.now() - 30 * 24 * 60 * 60 * 1000 }));
+  const fresh = setup();
+  fresh.session.prefetch();
+  await new Promise(resolve => setTimeout(resolve, 0));
+  await fresh.session.ensure().catch(() => {});
+  assert.equal(old.length, 2, "a spare too old to send is fetched again");
+});
+
+test("a failed prefetch is quiet and leaves the next game to ask as before", async () => {
+  const calls = stub(count => (count === 1 ? new Response("no", { status: 503 }) : ok(freshSession(3))));
+  const { session } = setup();
+  session.prefetch();
+  await new Promise(resolve => setTimeout(resolve, 0));
+  assert.equal((await session.ensure()).seed, 3);
+  assert.equal(calls.length, 2);
+});

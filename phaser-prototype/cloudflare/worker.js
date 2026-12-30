@@ -19,6 +19,9 @@ const RATE_WINDOW_LIMIT = 20;
 // (a game lasts minutes) but stops someone from requesting thousands of
 // sessions to hunt for a lucky tile sequence.
 const SESSION_WINDOW_LIMIT = 120;
+// "Where am I on this board" is never cached and counts rows. A player asks
+// a few times a game; this leaves room for a phone network full of them.
+const ME_WINDOW_LIMIT = 240;
 // Matches the 14-day lifetime of a saved game (src/game-save.js), so a game
 // that is restored after a long pause still carries a session the server
 // accepts. The wall-clock floor below only needs the session's age.
@@ -514,6 +517,10 @@ async function handleLeaderboardMe(request, env) {
   const device = url.searchParams.get("device");
   if (!period) return json(400, { error: "Unknown leaderboard period." });
   if (!isValidUuid(device)) return json(400, { error: "Invalid device." });
+  const rate = await enforceRateLimit(request, env, { scope: "me", limit: ME_WINDOW_LIMIT });
+  if (!rate.allowed) {
+    return json(429, { error: "Too many requests. Please try again later." }, { "retry-after": String(rate.retryAfter) });
+  }
 
   // Rows ahead of this one, and the total, count only names that are shown,
   // so the rank is the row number on the visible list. The device's own row

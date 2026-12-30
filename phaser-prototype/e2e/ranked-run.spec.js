@@ -100,3 +100,23 @@ test("play again starts a fresh ranked run", async ({ page }) => {
   await expect(page.locator("#tiles .tile")).toHaveCount(2);
   await expect(page.locator("#score")).toHaveText("0");
 });
+
+// On a slow network a new game waits for its session. The next one is
+// fetched while the end card is read, so Play Again starts at once, ranked.
+test("on a slow network, Play Again starts at once with a session fetched ahead", async ({ page }) => {
+  await startGame(page);
+  await page.route("**/api/session", async route => {
+    await new Promise(resolve => setTimeout(resolve, 2500));
+    await route.continue();
+  });
+  const spare = page.waitForResponse(response => response.url().endsWith("/api/session"));
+  await playToTheEnd(page);
+  await (await spare).finished();
+  const asked = [];
+  page.on("request", request => { if (request.url().endsWith("/api/session")) asked.push(request.url()); });
+  const started = Date.now();
+  await page.locator("#playAgainBtn").click();
+  await expect(page.locator("#tiles .tile")).toHaveCount(2, { timeout: 1500 });
+  expect(Date.now() - started).toBeLessThan(1500);
+  expect(asked, "no new request: the spare was used").toEqual([]);
+});

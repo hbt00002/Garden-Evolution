@@ -27,11 +27,24 @@ export function randomSeed() {
 export function createGameSession({ getGeneration, errorMessage, onIssued = () => {}, getMode = () => "classic" }) {
   let session = null;
   let pending = null;
+  // A normal game's session fetched ahead (prefetch), for the next game.
+  let spare = null;
+  let spareLoading = false;
 
   async function ensure() {
     if (pending) return pending;
     const generation = getGeneration();
     const daily = getMode() === "daily";
+    if (!daily && spare) {
+      const ready = spare;
+      spare = null;
+      if (isSessionUsable(ready)) {
+        session = ready;
+        onIssued();
+        pending = Promise.resolve(ready);
+        return pending;
+      }
+    }
     pending = (async () => {
       try {
         const response = await fetch(apiUrl(daily ? "/api/session?mode=daily" : "/api/session"), {
@@ -59,8 +72,21 @@ export function createGameSession({ getGeneration, errorMessage, onIssued = () =
     return pending;
   }
 
+  // Fetch the next normal game's session now (while the end card is read),
+  // so the next game does not wait for the network. Quiet if it fails.
+  function prefetch() {
+    if (spare || spareLoading) return;
+    spareLoading = true;
+    fetch(apiUrl("/api/session"), { method: "POST", headers: { accept: "application/json" } })
+      .then(response => (response.ok ? response.json() : null))
+      .then(issued => { if (Number.isSafeInteger(issued?.seed)) spare = issued; })
+      .catch(() => {})
+      .finally(() => { spareLoading = false; });
+  }
+
   return {
     ensure,
+    prefetch,
     get current() { return session; },
     // A new game starts with the session of the saved game it restores, or none.
     adopt(saved) {
