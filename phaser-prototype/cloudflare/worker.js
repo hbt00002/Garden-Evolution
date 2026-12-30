@@ -617,7 +617,6 @@ async function leaderboard(request, env, ctx) {
     return json(400, { error: "A device id is required to send a score.", code: "device_required" });
   }
   const deviceId = raw.deviceId;
-  const replaceLowerScore = raw.replaceLowerScore === true;
 
   if (playerName.length < 2) return json(400, { error: "Name must contain at least 2 characters." });
   if (!isNameAllowed(playerName)) {
@@ -664,19 +663,6 @@ async function leaderboard(request, env, ctx) {
 
   if (session.daily) return submitDaily({ request, env, session, deviceId, playerName, score, maxTile, bestCombo, reachedStage, moveCount: moves.length });
 
-  if (deviceId && !replaceLowerScore) {
-    const existing = await env.DB.prepare("SELECT score FROM leaderboard WHERE device_id = ?")
-      .bind(deviceId)
-      .first();
-    if (existing && score < Number(existing.score)) {
-      return json(409, {
-        error: "This score is lower than your current score.",
-        code: "lower_score_confirmation_required",
-        currentScore: Number(existing.score)
-      });
-    }
-  }
-
   const rate = await enforceRateLimit(request, env);
   if (!rate.allowed) {
     return json(429, { error: "Too many score submissions. Please try again later." }, {
@@ -690,7 +676,8 @@ async function leaderboard(request, env, ctx) {
     env.DB.prepare("INSERT INTO used_sessions (sid, used_at) VALUES (?, ?)").bind(session.sid, now)
   ];
 
-  // One row per device: keep only the best score, don't grow forever.
+  // One row per device: keep only the best score, don't grow forever. A lower
+  // score leaves it as it is (and still counts for the 24-hour and 7-day boards).
   statements.push(
       env.DB.prepare(`
         INSERT INTO leaderboard (player_name, score, max_tile, best_combo, reached_stage, device_id, created_at, combo_rules)
@@ -703,8 +690,8 @@ async function leaderboard(request, env, ctx) {
           combo_rules = excluded.combo_rules,
           reached_stage = excluded.reached_stage,
           created_at = CASE WHEN excluded.score = leaderboard.score THEN leaderboard.created_at ELSE excluded.created_at END
-        WHERE excluded.score >= leaderboard.score OR ? = 1
-      `).bind(playerName, score, maxTile, bestCombo, reachedStage, deviceId, now, comboRules, replaceLowerScore ? 1 : 0)
+        WHERE excluded.score >= leaderboard.score
+      `).bind(playerName, score, maxTile, bestCombo, reachedStage, deviceId, now, comboRules)
   );
 
   // Every accepted run also goes into the log the 24-hour and 7-day boards

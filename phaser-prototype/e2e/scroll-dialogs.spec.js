@@ -160,10 +160,9 @@ test("the small windows are scrolls too", async ({ page }) => {
   await page.locator("#startPlayBtn").click();
   await expect(page.locator("#tiles .tile")).toHaveCount(2);
   await reveal(page, "#newGameConfirm");
-  await reveal(page, "#lowerScoreConfirm");
   await reveal(page, "#loadError");
   await reveal(page, "#overlay", "noMoves");
-  for (const card of ["#newGameConfirm", "#lowerScoreConfirm .score-confirm-card", "#loadError .load-error-card", "#overlay .overlay-card"]) {
+  for (const card of ["#newGameConfirm", "#loadError .load-error-card", "#overlay .overlay-card"]) {
     const box = page.locator(card);
     expect(await style(box, "background-color"), card).toBe(PAPER);
     expect(await style(box, "border-top-left-radius"), card).toBe("0px");
@@ -264,7 +263,7 @@ test("no window overflows a small phone", async ({ page }) => {
   await fits("settings");
   await page.keyboard.press("Escape");
   await page.locator("#startPlayBtn").click();
-  for (const selector of ["#newGameConfirm", "#lowerScoreConfirm", "#loadError"]) {
+  for (const selector of ["#newGameConfirm", "#loadError"]) {
     await reveal(page, selector);
     await fits(selector);
     await page.evaluate(sel => { document.querySelector(sel).hidden = true; }, selector);

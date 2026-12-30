@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { LOCALIZED_STAGES, LOWER_SCORE_COPY, PLAY_LABELS, TILE_NAMES, TRANSLATIONS } from "../src/i18n.js";
+import { LOCALIZED_STAGES, PLAY_LABELS, TILE_NAMES, TRANSLATIONS } from "../src/i18n.js";
 
 const languages = Object.keys(TRANSLATIONS);
 
@@ -23,7 +23,6 @@ test("no language has strings that English lacks", () => {
 test("the side tables cover every language", () => {
   for (const language of languages) {
     assert.ok(PLAY_LABELS[language], `${language} play label`);
-    assert.equal(LOWER_SCORE_COPY[language]?.length, 4, `${language} lower-score copy`);
     if (language !== "en") assert.equal(LOCALIZED_STAGES[language]?.length, 5, `${language} world names`);
   }
 });

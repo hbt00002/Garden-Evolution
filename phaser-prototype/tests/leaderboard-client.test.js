@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createLeaderboardApi, leaderboardRequest } from "../src/leaderboard-api.js";
 import { createScoreSubmit } from "../src/score-submit.js";
-import { LOWER_SCORE_COPY, TRANSLATIONS } from "../src/i18n.js";
+import { TRANSLATIONS } from "../src/i18n.js";
 
 const json = (body, { status = 200, type = "application/json; charset=utf-8" } = {}) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": type } });
@@ -89,22 +89,18 @@ function setupSubmit({ ranked = true, name = "Mira Lane", failures = [] } = {}) 
   };
   globalThis.window = { dispatchEvent: event => events.push([event.type, event.detail]) };
   globalThis.localStorage = (() => { const data = new Map(); return { getItem: k => data.get(k) ?? null, setItem: (k, v) => data.set(k, String(v)), removeItem: k => data.delete(k) }; })();
-  const els = Object.fromEntries(["form", "playerName", "submitBtn", "status", "confirm", "confirmTitle", "confirmMessage", "cancel", "accept"].map(key => [key, new FakeElement()]));
+  const els = Object.fromEntries(["form", "playerName", "submitBtn", "status"].map(key => [key, new FakeElement()]));
   els.playerName.value = name;
-  els.confirm.hidden = true;
   const saved = [];
-  let inertSyncs = 0;
   const run = { ranked, session: { sid: "s", seed: 5 }, score: 4096, maxValueReached: 512, bestCombo: 7, moves: "LURD" };
   const instance = createScoreSubmit({
     elements: els,
     text: () => TRANSLATIONS.en,
-    language: () => "en",
     getRun: () => run,
-    syncInert: () => { inertSyncs++; },
     onSaved: () => saved.push(true),
     onFailed: (reason, final) => failures.push([reason, final])
   });
-  return { instance, els, saved, events, bodyClasses, documentListeners, run, inert: () => inertSyncs, text: TRANSLATIONS.en };
+  return { instance, els, saved, events, bodyClasses, documentListeners, run, text: TRANSLATIONS.en };
 }
 
 test("a name that is too short is refused before anything is sent", async () => {
@@ -133,8 +129,8 @@ test("the record of the run is what is sent, and success reports back once", asy
   assert.equal(calls.length, 1);
   const body = JSON.parse(calls[0].options.body);
   assert.deepEqual(
-    { name: body.playerName, score: body.score, maxTile: body.maxTile, combo: body.bestCombo, stage: body.reachedStage, moves: body.moves, replace: body.replaceLowerScore, sid: body.session.sid },
-    { name: "Mira Lane", score: 4096, maxTile: 512, combo: 7, stage: 3, moves: "LURD", replace: false, sid: "s" }
+    { name: body.playerName, score: body.score, maxTile: body.maxTile, combo: body.bestCombo, stage: body.reachedStage, moves: body.moves, sid: body.session.sid },
+    { name: "Mira Lane", score: 4096, maxTile: 512, combo: 7, stage: 3, moves: "LURD", sid: "s" }
   );
   assert.match(body.deviceId, /^[0-9a-f-]{36}$/);
   assert.deepEqual(t.saved, [true]);
@@ -147,38 +143,12 @@ test("the record of the run is what is sent, and success reports back once", asy
   assert.equal(calls.length, 1);
 });
 
-test("a lower score asks first, and a refusal sends nothing more", async () => {
-  const calls = stubFetch(() => json({ code: "lower_score_confirmation_required", currentScore: 9000 }, { status: 409 }));
+test("a lower score is sent once, with no question and no replace flag", async () => {
+  const calls = stubFetch(() => json({ ok: true, playerName: "Mira Lane" }, { status: 201 }));
   const t = setupSubmit();
-  const submitting = t.els.form.fire("submit");
-  await new Promise(resolve => setTimeout(resolve, 20));
-  assert.equal(t.els.confirm.hidden, false);
-  assert.match(t.els.confirmMessage.textContent, /4,096/);
-  assert.match(t.els.confirmMessage.textContent, /9,000/);
-  assert.equal(t.els.confirmTitle.textContent, LOWER_SCORE_COPY.en[0]);
-  assert.ok(t.bodyClasses.has("score-confirm-open"));
-  assert.deepEqual(t.events.at(-1), ["garden:score-confirm", { open: true }]);
-  await t.els.cancel.fire("click");
-  await submitting;
-  assert.equal(calls.length, 1, "nothing was replaced");
-  assert.equal(t.els.confirm.hidden, true);
-  assert.equal(t.bodyClasses.has("score-confirm-open"), false);
-  assert.equal(t.els.submitBtn.disabled, false);
-  assert.deepEqual(t.saved, []);
-  assert.equal((t.documentListeners.keydown || []).length, 0, "the Escape listener is removed");
-});
-
-test("accepting the lower score sends it again with the replace flag", async () => {
-  const calls = stubFetch((path, options, n) => (n === 1
-    ? json({ code: "lower_score_confirmation_required", currentScore: 9000 }, { status: 409 })
-    : json({ ok: true, playerName: "Mira Lane" }, { status: 201 })));
-  const t = setupSubmit();
-  const submitting = t.els.form.fire("submit");
-  await new Promise(resolve => setTimeout(resolve, 20));
-  await t.els.accept.fire("click");
-  await submitting;
-  assert.equal(calls.length, 2);
-  assert.equal(JSON.parse(calls[1].options.body).replaceLowerScore, true);
+  await t.els.form.fire("submit");
+  assert.equal(calls.length, 1);
+  assert.equal("replaceLowerScore" in JSON.parse(calls[0].options.body), false);
   assert.deepEqual(t.saved, [true]);
 });
 

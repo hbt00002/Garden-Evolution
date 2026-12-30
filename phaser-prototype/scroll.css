@@ -444,12 +444,10 @@ body.motion-off .ending-window-scene, body.motion-off .ending-window img { anima
 .new-game-confirm .ink-btn { flex: 1; padding: 0 10px; font-size: .82rem; }
 
 /* ----- Lower score, connection error ----- */
-.score-confirm-card, .load-error-card { position: relative; width: min(430px, 100%); padding: 26px 22px 22px; text-align: center; }
+.load-error-card { position: relative; width: min(430px, 100%); padding: 26px 22px 22px; text-align: center; }
 .load-error-card { width: min(420px, 100%); }
-.score-confirm-card h2, .load-error-card h2 { margin: 0 0 10px; font-size: 1.4rem; }
-.score-confirm-card p, .load-error-card p { margin: 0 0 18px; color: var(--paper-ink-soft); font-size: .92rem; font-weight: 600; line-height: 1.5; }
-.score-confirm-actions { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
-.score-confirm-actions .ink-btn { min-width: 130px; }
+.load-error-card h2 { margin: 0 0 10px; font-size: 1.4rem; }
+.load-error-card p { margin: 0 0 18px; color: var(--paper-ink-soft); font-size: .92rem; font-weight: 600; line-height: 1.5; }
 .load-error-card .ink-btn { min-width: 140px; }
 
 /* ----- A phone held sideways: compact windows ----- */

@@ -86,7 +86,7 @@ test("in Turkish the card says Son oyunun gönderilmedi", async ({ page }) => {
   await expect(page.locator("#pendingLaterBtn")).toHaveText("Şimdi değil");
 });
 
-test("from the menu, a lower score asks first, like the end card", async ({ page }) => {
+test("from the menu, a lower score is sent with no question", async ({ page }) => {
   await page.addInitScript(() => {
     if (sessionStorage.getItem("seeded")) return;
     sessionStorage.setItem("seeded", "1");
@@ -99,17 +99,13 @@ test("from the menu, a lower score asks first, like the end card", async ({ page
   const sent = [];
   await page.route("**/api/leaderboard", route => {
     if (route.request().method() !== "POST") return route.continue();
-    const body = JSON.parse(route.request().postData());
-    sent.push(body.replaceLowerScore);
-    return body.replaceLowerScore
-      ? route.fulfill({ status: 201, contentType: "application/json", body: JSON.stringify({ ok: true, playerName: "Garden Fan" }) })
-      : route.fulfill({ status: 409, contentType: "application/json", body: JSON.stringify({ code: "lower_score_confirmation_required", currentScore: 7000 }) });
+    sent.push(JSON.parse(route.request().postData()));
+    return route.fulfill({ status: 201, contentType: "application/json", body: JSON.stringify({ ok: true, playerName: "Garden Fan" }) });
   });
   await openGame(page);
   await page.locator("#pendingName").fill("Garden Fan");
   await page.locator("#pendingSendBtn").click();
-  await expect(page.locator("#lowerScoreConfirm")).toBeVisible();
-  await page.locator("#confirmLowerScore").click();
   await expect(page.locator("#pendingStatus")).toContainText("joined the garden");
-  expect(sent).toEqual([false, true]);
+  expect(sent.length).toBe(1);
+  expect("replaceLowerScore" in sent[0]).toBe(false);
 });
