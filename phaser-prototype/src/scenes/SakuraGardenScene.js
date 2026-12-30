@@ -14,9 +14,9 @@ export class SakuraGardenScene extends Phaser.Scene {
 
   preload() {
     const root = "/assets/stage4-v1/";
-    this.load.image("s4-mountains", `${root}sakura-mountains.png`);
-    this.load.image("s4-valley", `${root}sakura-valley.png`);
-    this.load.image("s4-tree", `${root}sakura-tree.png`);
+    this.load.image("s4-mountains", `${root}sakura-mountains.webp`);
+    this.load.image("s4-valley", `${root}sakura-valley.webp`);
+    this.load.image("s4-tree", `${root}sakura-tree.webp`);
     // Already shrunk to the blocky look the scene wants (tools/shrink-sprites.mjs).
     this.load.image("s4-mid-tree-pixel", "/assets/stage4-v2/sakura-midground.png");
     this.load.image("s4-petal-pile-pixel", "/assets/stage4-v2/fallen-petals.png");

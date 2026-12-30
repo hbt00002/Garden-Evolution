@@ -12,9 +12,9 @@ export class WinterMountainScene extends Phaser.Scene {
   }
 
   preload() {
-    this.load.image("mountain-ridge-v2", "/assets/stage1-v2/mountain-ridge.png");
-    this.load.image("snow-tile", "/assets/stage1-v3/snow-tile.png");
-    this.load.image("spruce-large", "/assets/stage1-v2/spruce-large.png");
+    this.load.image("mountain-ridge-v2", "/assets/stage1-v2/mountain-ridge.webp");
+    this.load.image("snow-tile", "/assets/stage1-v3/snow-tile.webp");
+    this.load.image("spruce-large", "/assets/stage1-v2/spruce-large.webp");
     this.load.image("spruce-medium", "/assets/stage1-v2/spruce-medium.png");
     this.load.image("spruce-small", "/assets/stage1-v2/spruce-small.png");
     this.load.image("shrub-a", "/assets/stage1-v2/shrub-a.png");

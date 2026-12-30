@@ -17,9 +17,9 @@ export class MoonlitFinaleScene extends Phaser.Scene {
 
   preload() {
     const root = "/assets/stage5-v2/";
-    this.load.image("s5-garden", `${root}quiet-moon-garden.png`);
-    this.load.image("s5-moon-branch", `${root}moon-branch.png`);
-    this.load.image("s5-moon-reeds", `${root}moon-reeds.png`);
+    this.load.image("s5-garden", `${root}quiet-moon-garden.webp`);
+    this.load.image("s5-moon-branch", `${root}moon-branch.webp`);
+    this.load.image("s5-moon-reeds", `${root}moon-reeds.webp`);
     this.load.image("s5-moon-moth", `${root}moon-moth.png`);
   }
 
