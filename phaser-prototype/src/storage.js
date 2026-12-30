@@ -35,6 +35,11 @@ export function loadPref(key, fallback) {
   return value === null ? fallback : value === "true";
 }
 export const savePref = (key, value) => write(key, value);
+// A whole number between min and max, or the fallback when nothing sensible is stored.
+export function loadNumberPref(key, fallback, min, max) {
+  const value = Number.parseInt(read(key) ?? "", 10);
+  return Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback;
+}
 
 export const loadPlayerName = () => read(KEYS.playerName) || "";
 export const savePlayerName = name => write(KEYS.playerName, name);

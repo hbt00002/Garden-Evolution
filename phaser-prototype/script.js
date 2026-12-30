@@ -34,7 +34,7 @@ import { DIRECTION_CHARS, createRng, drawSpawn } from "./src/game-core.js";
 import { endingForMergedValue } from "./src/game-rules.js";
 import { createInstallHint } from "./src/install.js";
 import { apiUrl } from "./src/endpoint.js";
-import { canVibrate, createHaptics, isNativeApp, nativeShareNav, onBackButton } from "./src/native.js";
+import { canVibrate, createHaptics, isNativeApp, nativeShareNav, onAppActiveChange, onBackButton } from "./src/native.js";
 import { pixelIcon } from "./src/pixel-icons.js";
 import { createGameSession, randomSeed, withTimeout } from "./src/game-session.js";
 import { PLAY_LABELS, TRANSLATIONS, deviceLanguage } from "./src/i18n.js";
@@ -989,10 +989,13 @@ function applyVisualPrefs() {
   document.body.classList.toggle("high-contrast", prefs.contrastOn);
   if (prefs.particlesOn) scenery.spawnParticles(Math.max(1, currentStage));
   else scenery.clearParticles();
+  // The worlds hold still when the game's Motion switch is off or the system
+  // asks for less motion (prefs.calm), like the CSS animations do.
   window.dispatchEvent(new CustomEvent("garden:preferences", { detail: {
-    motionOn: prefs.motionOn, particlesOn: prefs.particlesOn, contrastOn: prefs.contrastOn
+    motionOn: !prefs.calm, particlesOn: prefs.particlesOn, contrastOn: prefs.contrastOn
   }}));
 }
+matchMedia("(prefers-reduced-motion: reduce)").addEventListener?.("change", () => applyVisualPrefs());
 const settings = createSettingsPanel({
   elements: {
     button: settingsBtn,
@@ -1075,6 +1078,8 @@ document.addEventListener("visibilitychange", () => {
 });
 // Leaving the page (or the browser freezing it for later) silences it too.
 window.addEventListener("pagehide", () => audio.setBackground(true));
+// In the app, the phone's own word on it as well.
+onAppActiveChange(active => audio.setBackground(!active || document.hidden));
 window.addEventListener("pageshow", () => audio.setBackground(document.hidden));
 
 /* ---------- Boot ---------- */

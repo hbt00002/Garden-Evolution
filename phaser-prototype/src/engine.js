@@ -38,6 +38,7 @@ class RestingScene extends Phaser.Scene {
 
 const game = new Phaser.Game({
   type: Phaser.WEBGL,
+  audio: { noAudio: true },        // the game's sound is src/audio.js
   parent: mount,
   transparent: true,
   pixelArt: true,
@@ -93,6 +94,7 @@ env.dataset.phaserActive = "";
 const boardMount = document.getElementById("boardEngine");
 const boardGame = new Phaser.Game({
   type: Phaser.WEBGL,
+  audio: { noAudio: true },
   parent: boardMount,
   transparent: true,
   pixelArt: true,
@@ -180,11 +182,27 @@ const applyEnginePreferences = ({ motionOn = true, particlesOn = true } = {}) =>
 };
 window.addEventListener("garden:preferences", event => applyEnginePreferences(event.detail));
 
+// With the living background off the loops sleep, and a sleeping loop neither
+// starts a scene nor draws one. Wake them for a moment whenever the picture
+// must change anyway (a new world, a pan), then let them sleep again.
+let stillSleepTimer = 0;
+const paintWhileStill = ms => {
+  if (motionAllowed) return;
+  game.loop.wake();
+  boardGame.loop.wake();
+  clearTimeout(stillSleepTimer);
+  stillSleepTimer = setTimeout(() => {
+    if (!motionAllowed) {
+      game.loop.sleep();
+      boardGame.loop.sleep();
+    }
+  }, ms);
+};
+
 // Looking around the garden: slide the visible worlds' cameras across the
 // painting (src/world-view.js). Drags arrive faster than frames, so only the
 // newest position is applied, once per frame. With the living background off
 // the loops are asleep, so wake them for a moment so the new framing is painted.
-let panSleepTimer = 0;
 let panFrame = 0;
 let pendingPan;
 const applyPan = () => {
@@ -200,17 +218,7 @@ window.addEventListener("garden:world-pan", event => {
   } else if (!panFrame) {
     panFrame = requestAnimationFrame(applyPan);
   }
-  if (!motionAllowed) {
-    game.loop.wake();
-    boardGame.loop.wake();
-    clearTimeout(panSleepTimer);
-    panSleepTimer = setTimeout(() => {
-      if (!motionAllowed) {
-        game.loop.sleep();
-        boardGame.loop.sleep();
-      }
-    }, 300);
-  }
+  paintWhileStill(300);
 });
 
 // While the garden view or a world showcase has the screen, the world follows
@@ -439,6 +447,7 @@ const releaseOtherScenes = activeKey => {
 };
 
 const syncScene = () => {
+  paintWhileStill(1500);           // long enough to load, start and crossfade the world
   const stage = Number(env.dataset.stage || 1);
   const sceneKey = sceneKeyForStage(stage);
   mount.hidden = !sceneKey || drawnScenery;
@@ -533,6 +542,6 @@ setTimeout(syncEnvironmentViewport, 0);
 setTimeout(syncEnvironmentViewport, 500);
 setTimeout(syncBoardStage, 120);
 setTimeout(() => applyEnginePreferences({
-  motionOn: !document.body.classList.contains("motion-off"),
+  motionOn: !document.body.classList.contains("motion-off") && !matchMedia("(prefers-reduced-motion: reduce)").matches,
   particlesOn: !document.body.classList.contains("particles-off")
 }), 180);

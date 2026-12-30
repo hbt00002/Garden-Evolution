@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { canVibrate, createHaptics, isNativeApp, onBackButton } from "../src/native.js";
+import { canVibrate, createHaptics, isNativeApp, onAppActiveChange, onBackButton } from "../src/native.js";
 import { API_BASE, apiUrl } from "../src/endpoint.js";
 
 test("the website is not the app: no Capacitor, or Capacitor on the web", () => {
@@ -14,6 +14,19 @@ test("outside the app, vibration and the back button do nothing (and load no plu
   const haptics = createHaptics({ enabled: () => true, native: false });
   for (const buzz of ["merge", "world", "end"]) assert.doesNotThrow(() => haptics[buzz]());
   assert.equal(await onBackButton(() => true, false), undefined);
+});
+
+test("in the app, going to the background and coming back is reported (a call, the lock screen)", async () => {
+  const listeners = {};
+  const App = { addListener: (type, fn) => { listeners[type] = fn; } };
+  const seen = [];
+  await onAppActiveChange(active => seen.push(active), true, async () => ({ App }));
+  listeners.appStateChange({ isActive: false });
+  listeners.appStateChange({ isActive: true });
+  assert.deepEqual(seen, [false, true]);
+  let loaded = false;
+  await onAppActiveChange(() => {}, false, async () => { loaded = true; return { App }; });
+  assert.equal(loaded, false, "the website loads no plugin");
 });
 
 test("the website talks to its own server by relative paths", () => {
