@@ -262,6 +262,10 @@ for (const [language, copy] of Object.entries(STREAK_COPY)) {
   Object.assign(TRANSLATIONS[language], copy);
 }
 
+// The way back from the game to the start menu.
+const MENU_COPY = { en:"Main menu", tr:"Ana menü", zh:"主菜单", ja:"メインメニュー", ko:"메인 메뉴", es:"Menú principal", pt:"Menu principal", fr:"Menu principal", de:"Hauptmenü", ru:"Главное меню" };
+for (const [language, label] of Object.entries(MENU_COPY)) TRANSLATIONS[language].mainMenu = label;
+
 // The store apps: the vibration switch, and the privacy policy link (Settings).
 const APP_COPY = {
   en: { haptics:"Vibration", privacy:"Privacy policy" },

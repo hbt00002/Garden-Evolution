@@ -112,6 +112,8 @@ const comboValueEl = document.getElementById("comboValue");
 const comboFlowerEl = document.getElementById("comboFlower");
 const worldEventLayerEl = document.getElementById("worldEventLayer");
 const viewBtn = document.getElementById("viewBtn");
+const homeBtn = document.getElementById("homeBtn");
+const homeMarkEl = homeBtn.querySelector(".home-mark");
 const gardenViewEl = document.getElementById("gardenView");
 const worldRevealEl = document.getElementById("worldReveal");
 const revealRow = document.getElementById("revealRow");
@@ -175,6 +177,8 @@ function applyLanguage(language, { remember = true } = {}) {
   playerNameEl.placeholder = text.yourName;
   settingsBtn.setAttribute("aria-label", text.settings);
   viewBtn.setAttribute("aria-label", text.viewGarden);
+  leaderboardBtn.setAttribute("aria-label", text.leaderboard);
+  leaderboardBtn.title = text.leaderboard;
   viewBtn.title = text.viewGarden;
   musicVolumeEl.setAttribute("aria-label", text.music);
   performanceNoteEl.textContent = lowPowerDevice ? text.balanced : text.fullDetail;
@@ -196,7 +200,7 @@ function applyLanguage(language, { remember = true } = {}) {
 // long word shrinks to fit (on a narrow phone, "Clasificación"). Again when
 // the buttons change width, and once the pixel font has arrived.
 function fitControlLabels() {
-  fitLabels([document.getElementById("leaderboardBtn"), document.getElementById("newBtn")]);
+  fitLabels([document.getElementById("newBtn")]);
   // The start menu's three small buttons: a long word shrinks rather than
   // breaks. On the narrowest phones (320 px) down to 10 px, else 11 px.
   fitLabels([...document.querySelectorAll(".start-btn-small")], { min: window.innerWidth < 340 ? 10 : 11 });
@@ -273,11 +277,27 @@ function updateDailyButton() {
     : offer.kind === "continue" ? text.dailyContinue
     : text.dailyPractice.replace("{when}", untilNextGarden(currentLanguage));
 }
+// The game's way back to the menu carries a small mark while today's ranked
+// try is still to play (and not the run on the board).
+function updateHomeMark() {
+  const text = TRANSLATIONS[currentLanguage];
+  const waiting = currentDailyOffer().kind === "ranked" && !(runMode === "daily" && runDay === dayKey());
+  homeBtn.dataset.daily = waiting ? "ranked" : "";
+  homeMarkEl.hidden = !waiting;
+  const label = waiting ? `${text.mainMenu} · ${text.dailyGarden}` : text.mainMenu;
+  homeBtn.setAttribute("aria-label", label);
+  homeBtn.title = label;
+}
 // Keep the countdown honest while the menu is showing (and pass midnight).
-setInterval(() => { if (!startScreenEl.hidden && !document.hidden) updateDailyButton(); }, 30000);
+setInterval(() => {
+  if (document.hidden) return;
+  if (!startScreenEl.hidden) updateDailyButton();
+  else updateHomeMark();
+}, 30000);
 
 // In today's garden the hint line says which garden this is.
 function updateModeBadge() {
+  updateHomeMark();
   const daily = inDailyGarden() && runDay;
   modeBadgeEl.hidden = !daily;
   document.body.classList.toggle("daily-run", Boolean(daily));
@@ -302,6 +322,7 @@ function markDailyUsed() {
   const record = loadDailyRecord();
   if (record?.day === runDay && record.used) return;
   saveDailyRecord({ day: runDay, seed: runSeed, used: true });
+  updateHomeMark();
 }
 
 let menuMode = !startScreenEl.hidden;
@@ -986,6 +1007,26 @@ function leaveMenu() {
   };
   if (prefs.reduceMotion) finish(); else setTimeout(finish, 480);
 }
+// Back from the game to the start menu. The run on the board is kept; the
+// board behind the menu is always the normal game, so a run of today's garden
+// is saved in its own slot (the menu offers to carry on with it).
+function goToMenu() {
+  if (menuMode) return;
+  saveGame();
+  menuMode = true;
+  if (inDailyGarden()) openNormalGame();
+  endCard.hide();
+  closeRestart(false);
+  comboHud.cool();
+  updateDailyButton();
+  showPendingRun();
+  startScreenEl.hidden = false;
+  document.body.classList.add("start-menu-active");
+  syncInert();
+  audio.startMenuMusic();
+  startPlayBtn.focus();
+}
+homeBtn.addEventListener("click", goToMenu);
 // The board behind the menu is always the normal game: today's garden leaves the menu as it opens.
 startPlayBtn.addEventListener("click", leaveMenu);
 startDailyBtn.addEventListener("click", () => {
@@ -1059,6 +1100,8 @@ onBackButton(() => {
   const open = !restartPanel.hidden || leaderboard.isOpen() || achievementsPanel.isOpen() || settings.isOpen()
     || Boolean(worldView?.active) || !lowerScoreConfirmEl.hidden;
   if (open) document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+  // Nothing open in the game: back goes to the menu; on the menu the app goes to the background.
+  else if (!menuMode && overlayEl.hidden) { goToMenu(); return true; }
   return open;
 }, nativeApp);
 document.addEventListener("keydown", e => {

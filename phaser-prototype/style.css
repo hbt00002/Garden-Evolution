@@ -572,8 +572,7 @@ body {
 .btn:hover { background: var(--wood-deep); }
 .btn:active { transform: translateY(2px); box-shadow: 0 0 0 var(--shadow); }
 .new-btn { margin-left: auto; }
-.leaderboard-btn { margin-left: auto; background: rgba(247,241,227,.88); }
-.leaderboard-btn + .new-btn { margin-left: 0; }
+.leaderboard-btn { background: rgba(247,241,227,.88); }
 .settings-btn {
   width: 42px;
   height: 42px;
@@ -1074,7 +1073,6 @@ body:has(#overlay.show) .toast { position: fixed; z-index: 75; top: calc(12px + 
   .score-box { padding: 5px 9px; }
   .score-value { font-size: 1rem; }
   .btn { padding: 8px 13px; font-size: 0.85rem; }
-  .leaderboard-btn { padding-inline: 10px; font-size: .76rem; }
   .settings-btn { width: 44px; height: 44px; }
   .evolution { padding: 9px 11px 10px; }
   .stage-next { font-size: .6875rem; }
@@ -1143,7 +1141,7 @@ body.score-confirm-open .env-particle { animation-play-state:paused !important; 
 .score-box { flex:0 0 72px; width:72px; min-width:72px; height:50px; padding:6px 8px; overflow:hidden; justify-content:center; }
 .score-label { width:100%; overflow:hidden; text-align:center; text-overflow:ellipsis; white-space:nowrap; }
 
-.controls { display:grid; grid-template-columns:44px 44px minmax(0,1fr) minmax(0,1fr); gap:10px; width:100%; }
+.controls { display:grid; grid-template-columns:44px 44px 44px 44px minmax(0,1fr); gap:10px; width:100%; }
 /* The game's buttons are small pixel windows in the world's ink (DESIGN.md):
    paper with a double ink frame, the main action (New game) filled with ink
    and written in paper, a pointer before it. Flat: no gradient, glow or
@@ -1317,7 +1315,7 @@ body {
     grid-template-columns: 1fr 1fr;
     gap: 8px;
   }
-  .controls .leaderboard-btn, .controls .new-btn { grid-column: 1 / -1; }
+  .controls .new-btn { grid-column: 1 / -1; }
   .brand .hint { min-height: 0; }
   .brand .title { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.05; }
   /* The world card is narrow here: stack its three lines instead of squeezing them. */
@@ -1380,6 +1378,12 @@ body.world-focus .game {
 
 /* The new button sits next to the gear, in the same family. */
 .view-btn .view-ico { width: 24px; height: 20px; display: block; }
+.leaderboard-btn .podium-ico { width: 22px; height: 22px; display: block; }
+/* Back to the start menu. While today's ranked try is still to play, a small
+   amber square (the colour of the menu's streak badge) waits in its corner. */
+.home-btn .home-ico { width: 20px; height: 20px; display: block; }
+.home-btn .home-mark { position: absolute; top: 5px; right: 5px; width: 8px; height: 8px; background: #f2a33a; box-shadow: 0 0 0 1px #3a1d06; }
+.home-btn .home-mark[hidden] { display: none; }
 .controls .view-btn[hidden] { display: none; }
 
 /* ----- Garden view ----- */
@@ -1501,7 +1505,7 @@ body.world-focus .game {
   .world-reveal.show .wr-card::after { animation: none; transform: scaleX(.5); }
 }
 
-body.no-garden-view .controls { grid-template-columns: 44px minmax(0,1fr) minmax(0,1fr); }
+body.no-garden-view .controls { grid-template-columns: 44px 44px 44px minmax(0,1fr); }
 
 @media (orientation: landscape) and (max-height: 540px) { body.no-garden-view .controls { grid-template-columns: 1fr 1fr; } }
 
