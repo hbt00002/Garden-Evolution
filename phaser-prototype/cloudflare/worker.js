@@ -1,7 +1,7 @@
 import { MAX_MOVES, replayGame } from "../src/game-core.js";
 import { isNameAllowed } from "./name-filter.js";
 import { cleanName, nameKey } from "../src/player-name.js";
-import { dayEnd, dayKey, isDayKey, previousDay } from "../src/daily.js";
+import { dayEnd, dayStart, isDayKey, isDayOpen, nextDay, previousDay, utcDayKey } from "../src/daily.js";
 
 const JSON_HEADERS = {
   "content-type": "application/json; charset=utf-8",
@@ -68,12 +68,21 @@ function periodFrom(url) {
 
 // The query string is ignored for caching except for the board itself, so
 // ?fresh=1 cannot be used to bypass or fill the cache.
-function leaderboardCacheKey(request, period = periodFrom(request.url) || "all") {
+function leaderboardCacheKey(request, period = periodFrom(request.url) || "all", day = boardDay(request.url)) {
   const cacheUrl = new URL(request.url);
-  // Today's garden is cached per day, so midnight never serves yesterday's board.
-  cacheUrl.search = period === "all" ? "" : period === DAILY ? `?period=${DAILY}&day=${dayKey()}` : `?period=${period}`;
+  // Today's garden is cached per date, so midnight never serves yesterday's board.
+  cacheUrl.search = period === "all" ? "" : period === DAILY ? `?period=${DAILY}&day=${day}` : `?period=${period}`;
   cacheUrl.hash = "";
   return new Request(cacheUrl.toString(), { method: "GET" });
+}
+
+// Which date's garden board a request asks for: the player's own date, while
+// it is that date somewhere on Earth or its runs may still arrive. An old app
+// that names no date gets the UTC date. null: a date not served.
+function boardDay(url, now = Date.now()) {
+  const day = new URL(url).searchParams.get("day");
+  if (day === null) return utcDayKey(now);
+  return isDayKey(day) && now >= dayStart(day) && now < dayEnd(day) + DAILY_GRACE_MS ? day : null;
 }
 
 function periodCutoff(period) {
@@ -164,8 +173,13 @@ async function handleReport(request, env, ctx) {
     if (added?.meta?.changes) {
       // The boards this edge keeps would show the name for up to 30 s more.
       const boardRequest = new Request(new URL("/api/leaderboard", request.url));
-      ctx.waitUntil(Promise.all(["all", "week", "day", DAILY].map(period =>
-        caches.default.delete(leaderboardCacheKey(boardRequest, period)))));
+      // Today's garden has a board for each date open somewhere on Earth.
+      const today = utcDayKey();
+      const dates = [previousDay(today), today, nextDay(today)];
+      ctx.waitUntil(Promise.all([
+        ...["all", "week", "day"].map(period => caches.default.delete(leaderboardCacheKey(boardRequest, period))),
+        ...dates.map(day => caches.default.delete(leaderboardCacheKey(boardRequest, DAILY, day)))
+      ]));
     }
   }
   return json(200, { ok: true });
@@ -192,7 +206,7 @@ async function trustReady(env) {
 async function underDailyCap(env, request, kind) {
   if (!await trustReady(env)) return true;
   const row = await env.DB.prepare("SELECT count FROM ip_daily WHERE ip = ? AND day = ? AND kind = ?")
-    .bind(await fingerprint(request, env.RATE_LIMIT_SALT, "day"), dayKey(), kind).first();
+    .bind(await fingerprint(request, env.RATE_LIMIT_SALT, "day"), utcDayKey(), kind).first();
   return Number(row?.count || 0) < DAILY_CAPS[kind];
 }
 
@@ -202,7 +216,7 @@ async function countDaily(env, request, kind) {
   await env.DB.prepare(`
     INSERT INTO ip_daily (ip, day, kind, count) VALUES (?, ?, ?, 1)
     ON CONFLICT (ip, day, kind) DO UPDATE SET count = count + 1
-  `).bind(await fingerprint(request, env.RATE_LIMIT_SALT, "day"), dayKey(), kind).run();
+  `).bind(await fingerprint(request, env.RATE_LIMIT_SALT, "day"), utcDayKey(), kind).run();
 }
 
 // Runs worth the developer's look. They stay on the boards; nothing is shown
@@ -416,8 +430,11 @@ async function issueSession(request, env) {
   }
   const sid = crypto.randomUUID();
   const iat = Date.now();
-  if (new URL(request.url).searchParams.get("mode") === DAILY) {
-    const day = dayKey(iat);
+  const params = new URL(request.url).searchParams;
+  if (params.get("mode") === DAILY) {
+    // The player's own date, if it is that date somewhere on Earth now.
+    const day = params.get("day") ?? utcDayKey(iat);
+    if (!isDayOpen(day, iat)) return json(400, { error: "That day's garden is not open.", code: "day_not_open" });
     const sig = await hmacHex(env.SESSION_SECRET, sessionPayload(sid, iat, day));
     return json(200, { sid, iat, sig, daily: day, seed: await seedForDay(env.SESSION_SECRET, day) });
   }
@@ -461,6 +478,8 @@ export function isTimingPlausible(maxTile, ageMs) {
 async function handleLeaderboardGet(request, env, ctx) {
   const period = periodFrom(request.url);
   if (!period) return json(400, { error: "Unknown leaderboard period." });
+  const day = period === DAILY ? boardDay(request.url) : null;
+  if (period === DAILY && !day) return json(400, { error: "That day's board is not available." });
   const cache = caches.default;
   const cacheKey = leaderboardCacheKey(request, period);
   const cached = await cache.match(cacheKey);
@@ -476,7 +495,7 @@ async function handleLeaderboardGet(request, env, ctx) {
           FROM daily_scores WHERE day = ?${and}
           ORDER BY score DESC, created_at ASC
           LIMIT ${LEADERBOARD_SIZE}
-        `).bind(dayKey()).all()
+        `).bind(day).all()
       : period === "all"
       ? await env.DB.prepare(`
           SELECT player_name, score, max_tile, best_combo, combo_rules, reached_stage, created_at
@@ -496,7 +515,7 @@ async function handleLeaderboardGet(request, env, ctx) {
     throw error;
   }
 
-  const response = json(200, { period, ...(period === DAILY ? { day: dayKey() } : {}), entries: result.results || [] }, {
+  const response = json(200, { period, ...(period === DAILY ? { day } : {}), entries: result.results || [] }, {
     "cache-control": "public, max-age=30"
   });
   ctx.waitUntil(cache.put(cacheKey, response.clone()));
@@ -526,7 +545,8 @@ async function handleLeaderboardMe(request, env) {
   let total;
   try {
     if (period === DAILY) {
-      const day = dayKey();
+      const day = boardDay(request.url);
+      if (!day) return json(400, { error: "That day's board is not available." });
       entry = await env.DB.prepare(`
         SELECT player_name, score, max_tile, best_combo, reached_stage, created_at,
                (SELECT COUNT(*) FROM daily_scores b WHERE b.day = a.day AND (b.score > a.score OR (b.score = a.score AND b.created_at < a.created_at))${visibleB}) + 1 AS rank
@@ -757,7 +777,7 @@ async function submitDaily({ request, env, session, deviceId, playerName, score,
     }
     throw error;
   }
-  await caches.default.delete(leaderboardCacheKey(request, DAILY));
+  await caches.default.delete(leaderboardCacheKey(request, DAILY, session.daily));
   await countDaily(env, request, "daily");
   await flagIfSuspicious(env, { board: "daily", deviceId, playerName, score, maxTile, moves: moveCount, seconds: Math.round(session.ageMs / 1000) });
   return json(201, { ok: true, playerName, daily: session.daily });
@@ -855,7 +875,7 @@ async function handleScheduledCleanup(env) {
   ]);
   try {
     // Yesterday's counters are kept: a day changes at Turkish midnight.
-    await env.DB.prepare("DELETE FROM ip_daily WHERE day < ?").bind(previousDay(dayKey())).run();
+    await env.DB.prepare("DELETE FROM ip_daily WHERE day < ?").bind(previousDay(utcDayKey())).run();
     await env.DB.prepare("DELETE FROM flagged_scores WHERE created_at < ?").bind(new Date(Date.now() - FLAG_RETENTION_MS).toISOString()).run();
   } catch (error) {
     console.warn("Could not trim daily counters", error?.message);   // table not migrated yet
@@ -873,7 +893,7 @@ async function handleScheduledCleanup(env) {
     console.warn("Could not trim client errors", error?.message);   // table not migrated yet
   }
   try {
-    const oldest = dayKey(Date.now() - DAILY_RETENTION_DAYS * 24 * 60 * 60 * 1000);
+    const oldest = utcDayKey(Date.now() - DAILY_RETENTION_DAYS * 24 * 60 * 60 * 1000);
     await env.DB.prepare("DELETE FROM daily_scores WHERE day < ?").bind(oldest).run();
   } catch (error) {
     if (!isMissingDaily(error)) throw error;

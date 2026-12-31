@@ -219,3 +219,20 @@ test("without storage there is no device id, so nothing is sent and the player i
   assert.equal(t.els.status.textContent, t.text.submitNeedsStorage);
   assert.deepEqual(failures, [["device_required", false]]);
 });
+
+test("today's garden board is the player's own date, and a new date is a new board", async () => {
+  const calls = stubFetch(() => json({ entries: [] }));
+  let day = "2026-10-22";
+  const api = createLeaderboardApi({ now: () => 0, today: () => day });
+  await api.board("daily");
+  await api.me("daily", "11111111-1111-4111-8111-111111111111");
+  assert.deepEqual(calls.map(call => call.path), [
+    "/api/leaderboard?period=daily&day=2026-10-22",
+    "/api/leaderboard/me?period=daily&day=2026-10-22&device=11111111-1111-4111-8111-111111111111"
+  ]);
+  assert.equal(api.isFresh("daily"), true);
+  day = "2026-10-23";
+  assert.equal(api.isFresh("daily"), false, "midnight: yesterday's board is not kept");
+  await api.board("daily");
+  assert.equal(calls.at(-1).path, "/api/leaderboard?period=daily&day=2026-10-23");
+});

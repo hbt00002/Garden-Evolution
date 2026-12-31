@@ -532,7 +532,8 @@ const gameSession = createGameSession({
   getGeneration: () => gameGeneration,
   errorMessage: () => TRANSLATIONS[currentLanguage].sessionError,
   onIssued: () => saveGame(),
-  getMode: () => runMode
+  getMode: () => runMode,
+  getDay: () => runDay || dayKey()
 });
 const isRankedRun = () => gameSession.isRanked(runSeed);
 

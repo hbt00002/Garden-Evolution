@@ -170,8 +170,9 @@ test("a ranked run of today's garden comes back ranked, with its day", () => {
 });
 
 test("a daily run whose session can no longer be sent carries on as practice", () => {
-  // 12 hours after its day ended (21:00 UTC), the server would refuse it.
-  const late = Date.parse("2026-10-09T09:00:00Z");
+  // 12 hours after its day ended everywhere (12:00 UTC the next day, midnight
+  // at UTC-12), the server would refuse it.
+  const late = Date.parse("2026-10-10T00:00:00Z");
   const restored = parseSavedGame(save({ mode: "daily", day: DAY_KEY, session: dailySession() }, late - HOUR), late);
   assert.equal(restored.mode, "practice");
   assert.equal(restored.session, null);
@@ -193,6 +194,6 @@ test("a daily save without a real day, or of an unknown mode, is ignored", () =>
 
 test("a daily session is usable only until its day's grace period ends", () => {
   assert.equal(isSessionUsable(dailySession(), NOW), true);
-  assert.equal(isSessionUsable(dailySession(), Date.parse("2026-10-09T08:56:00Z")), false);
+  assert.equal(isSessionUsable(dailySession(), Date.parse("2026-10-09T23:56:00Z")), false);
   assert.equal(isSessionUsable(dailySession({ daily: "2026-02-30" }), NOW), false);
 });

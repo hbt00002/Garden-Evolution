@@ -74,7 +74,7 @@ async function prepare(page, language, { saved } = {}) {
       unlocked: { firstGame: 1, world2: 1, world3: 1, world4: 1, sakuraCrown: 1, combo5: 1, score10k: 1, games10: 1, dailyFirst: 1, dailyStreak3: 1, sharer: 1, explorer: 1 }
     }));
   }, { language, yesterday, saved, best: board[ME].score });
-  await page.route("**/api/leaderboard?period=daily", route => route.fulfill({ json: { period: "daily", day: dayKey(), entries: board } }));
+  await page.route("**/api/leaderboard?period=daily*", route => route.fulfill({ json: { period: "daily", day: dayKey(), entries: board } }));
   await page.route("**/api/leaderboard", route => (route.request().method() === "GET" ? route.fulfill({ json: { period: "all", entries: board } }) : route.continue()));
   await page.route("**/api/leaderboard/me**", route => route.fulfill({ json: { rank: ME + 1, total: board.length, entry: board[ME] } }));
 }
