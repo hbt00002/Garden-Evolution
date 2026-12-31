@@ -506,7 +506,11 @@ function move(dir) {
     if (goldenNow) celebrate();
     if (streakToast) toast.show(streakToast, { icon: pixelIcon("flame") });
     endingAhead = false;
-    if (ending) endCard.show(ending);
+    if (ending) {
+      endCard.show(ending);
+      // The next game's session, while the player reads the card.
+      gameSession.prefetch();
+    }
     // Keep scene creation/theme work off this frame.
     if (stageAdvancePending) requestAnimationFrame(maybeEvolveEnvironment);
   };
@@ -951,6 +955,7 @@ newBtn.addEventListener("click", () => {
   restartDim.hidden = false;
   newBtn.setAttribute("aria-expanded", "true");
   cancelRestart.focus();
+  if (runMode !== "daily") gameSession.prefetch();
 });
 cancelRestart.addEventListener("click", () => closeRestart());
 confirmRestart.addEventListener("click", () => { restartSameGarden(); newBtn.focus(); });

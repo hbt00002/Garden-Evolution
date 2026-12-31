@@ -354,6 +354,22 @@ test("rate limit: an address is counted whatever browser it claims to be", async
   assert.equal(env.DB.sqlite.prepare("SELECT COUNT(*) AS n FROM submission_limits").get().n, 1);
 });
 
+// "Where am I" is uncached and counts rows, so it is cheap to ask for and
+// costly to answer: an address may ask 240 times in ten minutes (a player
+// opens it a few times a game), then is told to wait.
+test("rate limit: an address may ask where it stands 240 times in a window", async () => {
+  installCacheStub();
+  const env = makeEnv();
+  const device = crypto.randomUUID();
+  const ask = ip => call(env, `/api/leaderboard/me?device=${device}`, { headers: { "CF-Connecting-IP": ip, "user-agent": "rank-test" } });
+  for (let i = 0; i < 240; i++) assert.equal((await ask("203.0.113.40")).status, 200, `request ${i + 1}`);
+  const limited = await ask("203.0.113.40");
+  assert.equal(limited.status, 429);
+  assert.equal(limited.headers.get("retry-after"), "600");
+  assert.equal((await ask("203.0.113.41")).status, 200, "another address is unaffected");
+  assert.equal((await call(env, "/api/leaderboard", { headers: { "CF-Connecting-IP": "203.0.113.40" } })).status, 200, "the cached boards are not limited");
+});
+
 test("rate limit: the 21st submission in a window is refused with Retry-After", async () => {
   installCacheStub();
   const env = makeEnv();
