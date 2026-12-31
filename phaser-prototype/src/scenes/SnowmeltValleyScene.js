@@ -21,11 +21,11 @@ export class SnowmeltValleyScene extends Phaser.Scene {
 
   preload() {
     const root = "/assets/stage2-v3/";
-    this.load.image("s2v3-mountains", `${root}mountain-ridge.png`);
-    this.load.image("s2v3-meadow", `${root}meadow-river.png`);
-    this.load.image("s2v3-acacia", `${root}acacia.png`);
-    this.load.image("s2v3-hornbeam", `${root}hornbeam.png`);
-    this.load.image("s2v3-cottage", `${root}cottage.png`);
+    this.load.image("s2v3-mountains", `${root}mountain-ridge.webp`);
+    this.load.image("s2v3-meadow", `${root}meadow-river.webp`);
+    this.load.image("s2v3-acacia", `${root}acacia.webp`);
+    this.load.image("s2v3-hornbeam", `${root}hornbeam.webp`);
+    this.load.image("s2v3-cottage", `${root}cottage.webp`);
     this.load.image("s2v3-frog", `${root}frog-v2.png`);
   }
 

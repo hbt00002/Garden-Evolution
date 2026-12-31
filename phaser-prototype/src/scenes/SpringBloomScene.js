@@ -17,9 +17,9 @@ export class SpringBloomScene extends Phaser.Scene {
     // The small creatures are shrunk copies (tools/shrink-sprites.mjs); SHRINK
     // is how many times smaller, so they are scaled up by the same amount.
     const small = "/assets/stage3-v2/";
-    this.load.image("s3-hills", `${root}spring-hills.png`);
-    this.load.image("s3-terrain", `${root}spring-terrain.png`);
-    this.load.image("s3-tree", `${root}blossom-tree.png`);
+    this.load.image("s3-hills", `${root}spring-hills.webp`);
+    this.load.image("s3-terrain", `${root}spring-terrain.webp`);
+    this.load.image("s3-tree", `${root}blossom-tree.webp`);
     this.load.image("s3-turtle", `${small}turtle.png`);
     this.load.image("s3-bird", `${small}songbird.png`);
     this.load.image("s3-flying-bird", `${small}flying-songbird.png`);
