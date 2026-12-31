@@ -2,7 +2,7 @@ import { test, expect, startGame } from "./fixtures.js";
 
 // The game's buttons are pixel windows in the world's ink (DESIGN.md): flat,
 // a double pixel frame, no capitals, at least 44 px, readable in every world.
-const BUTTONS = ["#settingsBtn", "#viewBtn", "#leaderboardBtn", "#newBtn"];
+const BUTTONS = ["#homeBtn", "#settingsBtn", "#viewBtn", "#leaderboardBtn", "#newBtn"];
 
 const look = page => page.evaluate(ids => ids.map(id => {
   const b = document.querySelector(id);
@@ -31,11 +31,13 @@ for (const stage of [1, 2, 3, 4, 5]) {
   });
 }
 
-test("on a phone held upright the leaderboard and new-game buttons share the row equally", async ({ page }) => {
+test("on a phone held upright four square tools sit beside the one main action", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await startGame(page);
-  const [lead, neu] = await Promise.all([page.locator("#leaderboardBtn").boundingBox(), page.locator("#newBtn").boundingBox()]);
-  expect(Math.abs(lead.width - neu.width)).toBeLessThan(2);
+  const boxes = await Promise.all(["#homeBtn", "#settingsBtn", "#viewBtn", "#leaderboardBtn", "#newBtn"].map(id => page.locator(id).boundingBox()));
+  for (const square of boxes.slice(0, 4)) expect(Math.abs(square.width - square.height)).toBeLessThan(6);
+  expect(new Set(boxes.map(b => Math.round(b.y))).size).toBe(1);
+  expect(boxes[4].width).toBeGreaterThan(boxes[0].width * 2);
 });
 
 // Every language's label fits its button, on a narrow phone and a wide one.
@@ -48,7 +50,7 @@ for (const [width, height] of [[360, 640], [390, 844], [667, 223], [844, 390]]) 
     for (const language of languages) {
       await page.evaluate(l => { const s = document.getElementById("languageSelect"); s.value = l; s.dispatchEvent(new Event("change")); }, language);
       await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
-      for (const id of ["#leaderboardBtn", "#newBtn"]) {
+      for (const id of ["#newBtn"]) {
         const over = await page.locator(id).evaluate(b => b.scrollWidth - b.clientWidth);
         if (over > 0) overflowing.push(`${language} ${id} by ${over}px`);
       }
